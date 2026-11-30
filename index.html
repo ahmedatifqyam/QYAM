@@ -100,6 +100,7 @@
   .brand-preview{min-width:120px;max-width:340px;min-height:56px;background:repeating-conic-gradient(var(--line) 0% 25%,var(--card) 0% 50%) 50%/16px 16px;border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;align-items:center;justify-content:center;}
   .brand-preview img{max-width:100%;max-height:90px;object-fit:contain;}
   .limit-tag{background:var(--red-bg);color:var(--red);border:1px solid var(--red);border-radius:10px;font-size:var(--fs-xs);font-weight:700;padding:1px 8px;white-space:nowrap;}
+  .dup-tag{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber);border-radius:10px;font-size:var(--fs-xs);font-weight:700;padding:1px 8px;white-space:nowrap;}
   .topbar-right select{width:auto !important;min-width:110px;max-width:200px;flex:0 1 auto;}
   .search-box{display:flex;gap:6px;}
   .search-results{
@@ -2967,12 +2968,12 @@ input.dtx{position:relative;} input.dtx::-webkit-calendar-picker-indicator{posit
   .note-box.paper-docs{background:var(--info-bg) !important;border-color:var(--info) !important;color:var(--info) !important;}
 
   /* ═══ (1.20.0) لا كبسولات: الشارات والحالات نقطة ملوّنة ثم نص عريض بنفس اللون — عدا حالات طلبات الصرف (.badge العادية) ═══ */
-  #app .cx-badge, #app .cx-tag, #app .cx-chip, .admin-co-badge, #app .unit-chip, .limit-tag, .custody-tag, .paper-pill,
+  #app .cx-badge, #app .cx-tag, #app .cx-chip, .admin-co-badge, #app .unit-chip, .limit-tag, .custody-tag, .paper-pill, .dup-tag,
   .badge.cus-badge, .badge.handed-badge, .badge.paper-badge, .req-card .badge.handed-badge{
     display:inline-flex !important;align-items:center;gap:6px;width:auto !important;max-width:100%;
     background:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;
     padding:0 !important;font-weight:800 !important;text-align:start !important;line-height:1.35;}
-  #app .cx-badge::before, #app .cx-tag::before, #app .cx-chip::before, .admin-co-badge::before, #app .unit-chip::before, .limit-tag::before, .custody-tag::before, .paper-pill::before,
+  #app .cx-badge::before, #app .cx-tag::before, #app .cx-chip::before, .admin-co-badge::before, #app .unit-chip::before, .limit-tag::before, .custody-tag::before, .paper-pill::before, .dup-tag::before,
   .badge.cus-badge::before, .badge.handed-badge::before, .badge.paper-badge::before{
     content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:0 0 auto;}
   #app .cx-chip{color:var(--text);} #app .cx-chip::before{background:var(--muted);} #app .cx-chip-red{color:var(--red);} #app .cx-chip-red::before{background:var(--red);}

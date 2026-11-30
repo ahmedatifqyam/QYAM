@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://xisaigwntqeowathxpsr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xjXn7s_Jn8U3uVttzEgUFw_pGK5XJwH';
 // رقم الإصدار (رئيسي.ميزة.إصلاح): يزيد الأوسط مع كل ميزة جديدة والأخير مع كل إصلاح، والأول مع تغيير كبير. يُحدَّث مع كل نشر.
-const APP_VERSION = '1.58.0', APP_VERSION_DATE = '2026-11-27';
+const APP_VERSION = '1.59.0', APP_VERSION_DATE = '2026-11-30';
 // ساعات العمل: تُحسب من سجل التحديثات عند كل نشر (tools/workhours.py)، ويُضاف إليها تقدير مدير النظام لما قبل السجل وخارجه
 const APP_WORK = {hours:354, base:350, extra:3.7, at:'2026-11-14', since:'2026-09-05'};
 // مالك النظام: حساب مدير النظام صاحب الهاتف 98937472 — لا يُحذف، وساعات العمل تظهر له وحده (الحماية في القاعدة: qy_owner_guard)
@@ -612,7 +612,7 @@ function mapRequestRow(r){
     createdAtRaw:r.created_at, isRecurring: !!r.is_recurring,
     numberPrefix:r.number_prefix||null, numberSuffix:r.number_suffix||null, reviewUntil:r.review_until||null,
     verifyCode: r.verify_code||'', isCancelled: !!r.is_cancelled, cancelledAt: r.cancelled_at, cancelledById: r.cancelled_by_id, cancelReason: r.cancel_reason,
-    bankTransferRef: r.bank_transfer_ref||'', bankTransferAt: r.bank_transfer_at, fastTracked: !!r.fast_tracked, limitExceeded: !!r.limit_exceeded,
+    bankTransferRef: r.bank_transfer_ref||'', bankTransferAt: r.bank_transfer_at, fastTracked: !!r.fast_tracked, limitExceeded: !!r.limit_exceeded, dupWarning: r.dup_warning||'',
     budgetItemId: r.budget_item_id||null,
     archiveOnly: !!r.archive_only,   // طلب أرشيفي قبل الرصيد الافتتاحي للمركز: لا يُخصم من رصيده ولا يظهر في كشفه
     requestType: r.request_type||'normal',
@@ -4490,6 +4490,45 @@ function nrDupMark(){
   return any;
 }
 document.addEventListener('input', ev=>{ const t = ev.target; if(t && t.matches && t.matches('.beneficiary-block .b-name, .beneficiary-block .b-iban')) nrDupMark(); });
+
+// كشف التكرار بين طلبات مختلفة: نفس المستفيد (بالآيبان أو الرقم المدني أو الاسم) ونفس المبلغ
+// لطلب آخر غير ملغى ولا مرفوض خلال آخر 7 أيام. تحذير فقط، لا يمنع الإرسال.
+const DUP_CHECK_WINDOW_DAYS = 7;
+function findCrossRequestDuplicates(beneficiaries, companyId, excludeReqId){
+  const norm = v => String(v||'').replace(/\s+/g,' ').trim().toLowerCase();
+  const now = Date.now();
+  const windowMs = DUP_CHECK_WINDOW_DAYS*24*60*60*1000;
+  const hits = [];
+  (beneficiaries||[]).forEach(b=>{
+    const bn = norm(b.name), bi = norm(b.iban).replace(/ /g,''), bc = norm(b.civilId);
+    const bAmtKey = Math.round(Number(b.amount||0)*1000);
+    if(!bn && !bi && !bc) return;
+    (state.requests||[]).forEach(r=>{
+      if(excludeReqId && r.id===excludeReqId) return;
+      if(r.companyId!==companyId) return;
+      if(r.isCancelled || r.status==='rejected') return;
+      const created = r.createdAtRaw ? new Date(r.createdAtRaw).getTime() : null;
+      if(created==null || (now-created)>windowMs) return;
+      (r.beneficiaries||[]).forEach(rb=>{
+        const sameIdentity = (bi && bi.length>8 && norm(rb.iban).replace(/ /g,'')===bi)
+          || (bc && bc.length>3 && norm(rb.civilId)===bc)
+          || (bn && norm(rb.name)===bn);
+        if(!sameIdentity) return;
+        if(Math.round(Number(rb.amount||0)*1000)!==bAmtKey) return;
+        hits.push({beneName:b.name, requestId:r.id, requestNumber:r.number, requestDate:r.dateGreg, amount:Number(b.amount||0)});
+      });
+    });
+  });
+  return hits;
+}
+function dupWarningConfirm(beneficiaries, companyId, excludeReqId){
+  const hits = findCrossRequestDuplicates(beneficiaries, companyId, excludeReqId);
+  if(!hits.length) return {proceed:true, text:''};
+  const lines = hits.map(h=>`- ${h.beneName}: ${h.amount.toFixed(3)} د.ك — في الطلب ${h.requestNumber || '(قيد المراجعة بلا رقم بعد)'} بتاريخ ${h.requestDate ? fmtDateDMY(h.requestDate) : ''}`).join('\n');
+  const proceed = confirm(`⚠️ احتمال تكرار\n\nوُجد مستفيد ومبلغ مطابقان لطلب آخر خلال آخر ${DUP_CHECK_WINDOW_DAYS} أيام:\n${lines}\n\nتأكد أن هذا ليس نفس الصرف بالخطأ مرتين. إن تابعت، سيُرسل الطلب ويظهر هذا التنبيه للمعتمدين أيضاً.\n\nهل تريد الاستمرار؟`);
+  const text = hits.map(h=>`${h.beneName} (${h.amount.toFixed(3)} د.ك) يطابق الطلب ${h.requestNumber || h.requestId}`).join(' | ');
+  return {proceed, text};
+}
 function onBeneficiaryNameChange(index, value){
   syncDraftFromDOM();
   const item = state.draft.beneficiaries[index];
@@ -4940,6 +4979,9 @@ async function createNewRequest(o){
     showToast('لا يوجد معتمِد لطلبك، فلا يمكن إرساله بلا اعتماد. حدّد مديراً في حسابك أو اطلب من مدير النظام تفعيل «الانتقال المباشر إلى التحويل».', 'error');
     return false;
   }
+  // كشف التكرار: نفس المستفيد والمبلغ في طلب آخر خلال 7 أيام — تحذير فقط
+  const dupCheck = dupWarningConfirm(beneficiaries, state.currentCompanyId, null);
+  if(!dupCheck.proceed) return false;
   // تحذير تجاوز الرصيد عند الإرسال
   if(budgetItemId){
     const submitBal = computeBudgetItemBalance(budgetItemId);
@@ -4996,6 +5038,7 @@ async function createNewRequest(o){
     isRecurring: !!o.isRecurring,
     fastTracked: isFastTracked,
     limitExceeded: checkLimitExceeded(creatorUser ? creatorUser.centerId : null, total, beneficiaries),
+    dupWarning: dupCheck.text || '',
     companyId: state.currentCompanyId,
     budgetItemId: budgetItemId,
     history: [{step:'created', actor: state.user.name, userId: state.user.id, action:'إنشاء الطلب', note: obUser ? 'نيابةً عن ' + obUser.name : '', time: fmtDate()}],
@@ -5005,6 +5048,7 @@ async function createNewRequest(o){
     id:req.id, number:req.number, reason:req.reason, detailed_reason:req.detailedReason||null, salutation_text:req.salutationText||null, reference_text:req.referenceText||null, total_amount:req.totalAmount, status:req.status,
     origin:req.origin, center_id:req.centerId, company_id:req.companyId, created_by:req.createdBy, created_by_id:req.createdById,
     date_greg:req.dateGreg, date_hijri:req.dateHijri, is_recurring:req.isRecurring, fast_tracked:req.fastTracked, limit_exceeded:req.limitExceeded,
+    dup_warning: req.dupWarning || null,
     budget_item_id: budgetItemId,
     number_prefix: req.numberPrefix, number_suffix: req.numberSuffix, review_until: req.reviewUntil,
     request_notes: requestNotes || null,
@@ -15107,7 +15151,7 @@ function renderDashboard(app){
             return `
             <div class="req-card" data-on-click="openRequest" data-on-click-args="${qa([(''+(r.id))])}" style="${r.limitExceeded ? 'border:3px solid var(--red);' : ''}${reqStripStyle(r)}">
               <span data-label="رقم الطلب" class="req-field-value req-field-wrap" style="font-weight:700;">${r.number || `<span style="color:var(--amber);font-size:var(--fs-hint);">⏳ قيد المراجعة${reviewSecondsLeft(r)>0 ? ` <span data-countdown="${r.id}" dir="ltr" style="unicode-bidi:isolate;font-variant-numeric:tabular-nums;">${fmtCountdown(reviewSecondsLeft(r))}</span>` : ''}</span>`}</span>
-              <span data-label="الموضوع" class="req-field-value req-field-wrap"${r.isCancelled ? ' style="text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px;color:var(--muted);"' : ''}>${escH(r.reason)}${r.requestType==='custody' ? ' <span class="custody-tag">💼 عهدة</span>' : ''}${r.limitExceeded ? ' <span class="limit-tag">⚠ تجاوز السقف</span>' : ''}</span>
+              <span data-label="الموضوع" class="req-field-value req-field-wrap"${r.isCancelled ? ' style="text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px;color:var(--muted);"' : ''}>${escH(r.reason)}${r.requestType==='custody' ? ' <span class="custody-tag">💼 عهدة</span>' : ''}${r.limitExceeded ? ' <span class="limit-tag">⚠ تجاوز السقف</span>' : ''}${r.dupWarning ? ` <span class="dup-tag" title="${escH(r.dupWarning)}">⚠ تكرار محتمل</span>` : ''}</span>
               <span data-label="تاريخ الطلب" class="req-field-value">${r.dateGreg ? `<div>${dmyStr(r.dateGreg)}</div><div style="font-size:var(--fs-xs);color:var(--muted);">${createdTimePart}</div>` : '—'}</span>
               <span data-label="تاريخ الصرف" class="req-field-value">${paidEntry ? `<div>${paidDatePart}</div><div style="font-size:var(--fs-xs);color:var(--muted);">${paidTimePart}</div>` : '—'}</span>
               <span data-label="المستفيدون" class="req-field-value" style="padding-right:22px;">${r.beneficiaries.length}</span>
@@ -17558,6 +17602,10 @@ function renderDetail(app){
     ${req.fastTracked ? `
       <div class="note-box no-print" style="background:var(--teal-bg);border-color:var(--teal);color:var(--teal);">
         <b>⚡ طلب بالحد الأدنى</b> — تخطّى بعض خطوات الاعتماد لأن مبلغه ضمن الحد الأدنى المحدد لمركزه.
+      </div>` : ''}
+    ${req.dupWarning ? `
+      <div class="note-box no-print" style="background:var(--amber-bg);border-color:var(--amber);color:var(--amber);">
+        <b>⚠ تكرار محتمل</b> — ${escH(req.dupWarning)}. تحقّق أنه ليس نفس الصرف بالخطأ مرتين قبل الاعتماد.
       </div>` : ''}
     ${renderBudgetFloat(req)}
     <div class="doc${req.isCancelled ? ' doc-cancelled' : ''}">
