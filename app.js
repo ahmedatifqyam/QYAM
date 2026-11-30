@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://xisaigwntqeowathxpsr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xjXn7s_Jn8U3uVttzEgUFw_pGK5XJwH';
 // رقم الإصدار (رئيسي.ميزة.إصلاح): يزيد الأوسط مع كل ميزة جديدة والأخير مع كل إصلاح، والأول مع تغيير كبير. يُحدَّث مع كل نشر.
-const APP_VERSION = '1.59.0', APP_VERSION_DATE = '2026-11-30';
+const APP_VERSION = '1.59.1', APP_VERSION_DATE = '2026-11-30';
 // ساعات العمل: تُحسب من سجل التحديثات عند كل نشر (tools/workhours.py)، ويُضاف إليها تقدير مدير النظام لما قبل السجل وخارجه
 const APP_WORK = {hours:354, base:350, extra:3.7, at:'2026-11-14', since:'2026-09-05'};
 // مالك النظام: حساب مدير النظام صاحب الهاتف 98937472 — لا يُحذف، وساعات العمل تظهر له وحده (الحماية في القاعدة: qy_owner_guard)
@@ -967,7 +967,7 @@ function renderBrand(){
   const coText = co ? co + (center ? ' — ' + center : '') : '';
   const coLogoSrc = (state.user && cc && cc.brandLogo) ? cc.brandLogo : '';
   box.innerHTML = `
-    <div class="brand-group">${slot(systemLogo(),'brand-logo','أضف شعار النظام')}<span class="brand-name-col">${isTestDb() ? '<span class="test-badge" title="نسخة تجريبية ببيانات وهمية — ليست النظام الحقيقي">نسخة تجريبية</span>' : ''}<span class="brand-name" title="${escH(sysName)}">${escH(sysName)}</span></span></div>
+    <div class="brand-group">${slot(systemLogo(),'brand-logo'+(isTestDb()?' logo-test-mark':''),'أضف شعار النظام')}<span class="brand-name-col">${isTestDb() ? '<span class="test-badge" title="نسخة تجريبية ببيانات وهمية — ليست النظام الحقيقي">نسخة تجريبية</span>' : ''}<span class="brand-name" title="${escH(sysName)}">${escH(sysName)}</span></span></div>
     ${coText || coLogoSrc ? `<span class="brand-sep"></span>
     <div class="brand-group brand-co-group">${slot(coLogoSrc,'brand-cologo','أضف شعار الشركة')}<span class="brand-sub" title="${escH(coText)}"><span class="bs-co">${escH(co||'')}</span>${center ? `<span class="bs-center">${escH(center)}</span>` : ''}</span></div>` : ''}
     <span class="tb-page" id="tbPage"></span>`;
@@ -14846,7 +14846,7 @@ function renderLogin(app){
   app.innerHTML = `
     <div class="login-split">
       <div class="login-brand">
-        ${systemLogo() ? `<img class="lh-logo" src="${escH(systemLogo())}" alt="">` : ''}
+        ${systemLogo() ? `<img class="lh-logo${isTestDb()?' logo-test-mark':''}" src="${escH(systemLogo())}" alt="">` : ''}
         <div class="lh-name">${escH(systemName())}</div>
         ${systemTagline(1) ? `<div class="lh-tag">${escH(systemTagline(1))}</div>` : ''}
         ${pts.length ? `<ul class="lh-pts">${pts.map((t,i)=>`<li>${qi(ico[i%ico.length])}<span>${escH(t)}</span></li>`).join('')}</ul>` : ''}
