@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>&#x200F;</title>
+<script src="theme-init.js?v=1"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -25,6 +26,24 @@
     --teal:#1F6E63; --teal-bg:#E4F1EE;
     --doc-red:#C0392B;
     --green-line:#BFE0CB; --amber-line:#F3D7A6; --info:#1D5FBF; --info-bg:#EEF5FC; --info-line:#CFE0F1; --violet:#3730A3; --violet-bg:#EEF2FF; --violet-line:#C7D2FE; --paper-2:#FAF9F6; --line-2:#CFCBBE; --on-strong:#FFFFFF;
+  }
+  /* الوضع الليلي: نفس أسماء المتغيرات بقيم داكنة؛ باقي الواجهة تتكيّف تلقائياً لأنها تعتمد على هذه المتغيرات */
+  [data-theme="dark"]{
+    --paper:#10161D; --card:#1B2430;
+    --line:#2A3542; --muted:#9AA7B5; --text:#E8ECF1;
+    --blue:#6FA8DC; --blue-bg:#1E3A52;
+    --amber:#E0A530; --amber-bg:#3A2E12;
+    --green:#4CAF72; --green-bg:#163822;
+    --red:#E06456; --red-bg:#3A1F1B;
+    --teal:#4FBDAE; --teal-bg:#123B35;
+    --doc-red:#E06456;
+    --green-line:#2A5B3B; --amber-line:#5A4420; --info:#6FA8DC; --info-bg:#1E3A52; --info-line:#2A4A66; --violet:#9B95F0; --violet-bg:#2A2650; --violet-line:#3D386E; --paper-2:#151C24; --line-2:#333F4C; --on-strong:#FFFFFF;
+  }
+  /* المستندات المطبوعة (طلب الصرف، الفاتورة، العقود...) تبقى فاتحة دائماً حتى في الوضع الليلي */
+  [data-theme="dark"] .doc-page{
+    --card:#FFFFFF; --paper:#F7F6F2; --line:#E3E0D6; --muted:#56554F; --text:#2C2B27;
+    --blue-bg:#E8F0F6; --amber-bg:#FBF0DC; --green-bg:#E5F3EA; --red-bg:#FBEAE7; --teal-bg:#E4F1EE;
+    --info-bg:#EEF5FC; --violet-bg:#EEF2FF; --paper-2:#FAF9F6; --line-2:#CFCBBE;
   }
   *{box-sizing:border-box;}
   html{overflow-x:clip;scrollbar-gutter:stable;scroll-padding-bottom:calc(var(--bar-h,0px) + 16px);}
@@ -1293,6 +1312,18 @@
   .tree-measure-box span[style*="width:"]{width:auto !important;max-width:100% !important;display:inline !important;white-space:normal !important;overflow:visible !important;text-overflow:clip !important;}
   .tree-measure-box .tree-row, .tree-measure-box div[style*="padding-right"]{white-space:normal !important;}
   @media print{
+    /* الطباعة تبقى فاتحة دائماً مهما كان الوضع الليلي مُفعّلاً على الشاشة */
+    :root{
+      --paper:#F7F6F2 !important; --card:#FFFFFF !important;
+      --line:#E3E0D6 !important; --muted:#56554F !important; --text:#2C2B27 !important;
+      --blue:#2E5F8A !important; --blue-bg:#E8F0F6 !important;
+      --amber:#B5790E !important; --amber-bg:#FBF0DC !important;
+      --green:#2E7D4F !important; --green-bg:#E5F3EA !important;
+      --red:#B23A2E !important; --red-bg:#FBEAE7 !important;
+      --teal:#1F6E63 !important; --teal-bg:#E4F1EE !important;
+      --doc-red:#C0392B !important;
+      --green-line:#BFE0CB !important; --amber-line:#F3D7A6 !important; --info:#1D5FBF !important; --info-bg:#EEF5FC !important; --info-line:#CFE0F1 !important; --violet:#3730A3 !important; --violet-bg:#EEF2FF !important; --violet-line:#C7D2FE !important; --paper-2:#FAF9F6 !important; --line-2:#CFCBBE !important;
+    }
     .db-badge, .imp-float{display:none !important;}
     /* طباعة تقرير الميزانية */
     .no-print{display:none !important;}

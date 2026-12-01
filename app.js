@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://xisaigwntqeowathxpsr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xjXn7s_Jn8U3uVttzEgUFw_pGK5XJwH';
 // رقم الإصدار (رئيسي.ميزة.إصلاح): يزيد الأوسط مع كل ميزة جديدة والأخير مع كل إصلاح، والأول مع تغيير كبير. يُحدَّث مع كل نشر.
-const APP_VERSION = '1.59.4', APP_VERSION_DATE = '2026-12-01';
+const APP_VERSION = '1.60.0', APP_VERSION_DATE = '2026-12-01';
 // ساعات العمل: تُحسب من سجل التحديثات عند كل نشر (tools/workhours.py)، ويُضاف إليها تقدير مدير النظام لما قبل السجل وخارجه
 const APP_WORK = {hours:354, base:350, extra:3.7, at:'2026-11-14', since:'2026-09-05'};
 // مالك النظام: حساب مدير النظام صاحب الهاتف 98937472 — لا يُحذف، وساعات العمل تظهر له وحده (الحماية في القاعدة: qy_owner_guard)
@@ -3515,6 +3515,25 @@ function runSearchSection(i){
 }
 
 function toggleImpMin(v){ try{ localStorage.setItem('qayam_imp_min', v?'1':'0'); }catch(e){} renderTopbar(); }
+
+// الوضع الليلي: يُطبَّق أول مرة من theme-init.js (قبل الرسم)؛ هذه الدوال تتحكم فيه بعد ذلك
+function currentTheme(){ return document.documentElement.getAttribute('data-theme')==='dark' ? 'dark' : 'light'; }
+function toggleTheme(){
+  const next = currentTheme()==='dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try{ localStorage.setItem('qayam_theme', next); }catch(e){}
+  renderTopbar();
+}
+try{
+  if(window.matchMedia){
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e){
+      let explicit = null; try{ explicit = localStorage.getItem('qayam_theme'); }catch(err){}
+      if(explicit==='light' || explicit==='dark') return;   // المستخدم اختار يدوياً: لا نغيّر تلقائياً فوقه
+      document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+      renderTopbar();
+    });
+  }
+}catch(e){}
 // أيقونة الطباعة بالشريط العلوي: في الطلب تفتح معاينته وتطبع، وفي غيره تطبع الصفحة الحالية
 async function topPrint(){
   if(state.view==='detail' && state.activeReqId){ await openPrintPreview(state.activeReqId); setTimeout(()=>window.print(), 500); return; }
@@ -3591,6 +3610,10 @@ function renderTopbar(){
       ${companySwitcher}
       ${impersonateSwitcher}
       ${bellBtn}
+      <button type="button" class="tb-icon" id="themeBtn" data-on-click="toggleTheme" title="${currentTheme()==='dark' ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}" aria-label="تبديل الوضع الليلي/النهاري">${currentTheme()==='dark'
+        ? '<svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
+        : '<svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>'
+      }</button>
       <button type="button" class="tb-icon" id="printBtn" data-on-click="topPrint" title="${state.view==='detail'||state.view==='printPreview' ? 'طباعة الطلب / حفظ PDF' : state.view==='orgTree' ? 'طباعة الشجرة كاملة' : 'طباعة هذه الصفحة'}" aria-label="طباعة"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg></button>
       <button type="button" class="tb-icon" id="searchBtn" data-on-click="toggleSearch" title="بحث عن صفحة أو طلب (F أو Ctrl+F)" aria-label="بحث"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
       <button type="button" class="tb-icon" data-on-click="refreshNow" data-on-click-args="${qa([true])}" title="تحديث بيانات الطلبات" aria-label="تحديث"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
