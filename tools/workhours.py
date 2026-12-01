@@ -20,6 +20,11 @@ base و since لا يتغيّران (تقدير يدوي لما قبل بداي�
 الاستخدام:
   python3 tools/workhours.py            # يحسب ويحدّث app.js فعلياً
   python3 tools/workhours.py --dry-run   # يحسب ويطبع فقط، دون تعديل أي ملف
+
+ملاحظة أمان: قبل أي حساب يتحقق السكربت أن النسخة المحلية ليست shallow clone
+(تاريخ git مبتور)، ويستكمل التاريخ الكامل تلقائياً إن لزم. نسخة مبتورة كانت
+سبب عدّ غير صحيح لساعات العمل في وقت سابق (رأت آخر عدة commits فقط بدل كل
+التاريخ منذ آخر تحديث)، فتوقّف التنفيذ بدل إعطاء رقم خاطئ إن تعذّر الاستكمال.
 """
 import re
 import subprocess
@@ -59,7 +64,38 @@ def read_app_work():
     }
 
 
+def ensure_full_history():
+    """
+    يتأكد أن النسخة المحلية ليست shallow clone (مبتورة التاريخ). نسخة مبتورة
+    تعني أن git log يرى آخر N commit فقط، فيُحسَب العمل من نقطة بداية خاطئة
+    (أحدث بكثير من since_dt الحقيقية) ويُقصَّر الناتج بشدة دون أي تحذير ظاهر —
+    هذا بالضبط ما حدث مرة سابقة وتسبّب في عدّ عدة أسابيع عمل كأنها ساعات قليلة.
+    """
+    is_shallow = subprocess.check_output(
+        ['git', 'rev-parse', '--is-shallow-repository'], cwd=APP_JS.parent,
+    ).decode().strip()
+    if is_shallow == 'true':
+        print("تحذير: المستودع المحلي مبتور (shallow clone) — يُستكمل التاريخ الكامل أولاً...")
+        try:
+            subprocess.check_call(
+                ['git', 'fetch', '--unshallow', 'origin'], cwd=APP_JS.parent,
+            )
+        except subprocess.CalledProcessError:
+            sys.exit(
+                "تعذّر استكمال تاريخ git الكامل (fetch --unshallow فشل). "
+                "لا يمكن حساب ساعات العمل بأمان من نسخة مبتورة — أوقفتُ التنفيذ "
+                "بدل إعطاء رقم قد يكون ناقصاً بشدة."
+            )
+        still_shallow = subprocess.check_output(
+            ['git', 'rev-parse', '--is-shallow-repository'], cwd=APP_JS.parent,
+        ).decode().strip()
+        if still_shallow == 'true':
+            sys.exit("ما زال المستودع مبتوراً بعد محاولة unshallow — توقّف التنفيذ احتياطاً.")
+        print("تم: المستودع الآن يحتوي على التاريخ الكامل.")
+
+
 def commit_times_since(since_dt):
+    ensure_full_history()
     out = subprocess.check_output(
         ['git', 'log', '--pretty=format:%ad', '--date=iso-strict'],
         cwd=APP_JS.parent,
