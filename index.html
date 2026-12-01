@@ -1247,7 +1247,7 @@
     --chat--toggle--width:52px;
     --chat--toggle--height:52px;
     --chat--toggle--border-radius:50%;
-    --chat--toggle--background:var(--blue);
+    --chat--toggle--background:var(--ink);
     --chat--toggle--hover--background:var(--ink);
     --chat--toggle--active--background:var(--ink);
     --chat--toggle--color:#fff;
@@ -1318,6 +1318,13 @@
   #qyamAssistant [class*="chat-window-toggle"]{
     align-self:flex-start !important;
     margin-left:0 !important; margin-right:auto !important;
+  }
+  /* المكتبة تُعيد تطبيق لونها الافتراضي (الأزرق) على زر الفقاعة أحياناً بعد حدث داخلي
+     (مثل إرسال رسالة)، متجاوزة متغيّر --chat--toggle--background؛ هذا التثبيت القسري
+     يمنع رجوعها لذلك اللون مهما أعادت المكتبة رسم نفسها. */
+  #qyamAssistant [class*="chat-window-toggle"]{
+    background:var(--ink) !important;
+    color:#fff !important;
   }
   #qyamAssistant [class*="chat-window"]:not([class*="wrapper"]):not([class*="toggle"]){
     direction:rtl;

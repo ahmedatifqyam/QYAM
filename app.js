@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://xisaigwntqeowathxpsr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xjXn7s_Jn8U3uVttzEgUFw_pGK5XJwH';
 // رقم الإصدار (رئيسي.ميزة.إصلاح): يزيد الأوسط مع كل ميزة جديدة والأخير مع كل إصلاح، والأول مع تغيير كبير. يُحدَّث مع كل نشر.
-const APP_VERSION = '1.62.1', APP_VERSION_DATE = '2026-12-01';
+const APP_VERSION = '1.62.2', APP_VERSION_DATE = '2026-12-01';
 // ساعات العمل: تُحسب من سجل التحديثات عند كل نشر (tools/workhours.py)، ويُضاف إليها تقدير مدير النظام لما قبل السجل وخارجه
 const APP_WORK = {hours:354, base:350, extra:3.7, at:'2026-11-14', since:'2026-09-05'};
 // مالك النظام: حساب مدير النظام صاحب الهاتف 98937472 — لا يُحذف، وساعات العمل تظهر له وحده (الحماية في القاعدة: qy_owner_guard)
@@ -3657,7 +3657,7 @@ function renderTopbar(){
   const bn = computeNotifications();
   const bellBtn = `<button type="button" class="bell-btn" data-on-click="toggleBell" data-on-click-args="${qa([QA.e])}" title="الإشعارات" aria-label="الإشعارات"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bell-badge${bn.badge?' on':''}" id="bellBadge">${bn.badge>99?'99+':bn.badge}</span></button>`;
   const companySwitcher = (state.myCompanyIds && state.myCompanyIds.length>1)
-    ? `<select class="tb-company" data-on-change="switchCompany" data-on-change-args="${qa([QA.v])}" style="border-radius:6px;padding:8px 10px;font-size:var(--fs-label);border:1px solid #2E4356;background:#2E4356;color:#fff;">
+    ? `<select class="tb-company" data-on-change="switchCompany" data-on-change-args="${qa([QA.v])}" style="border-radius:6px;padding:8px 10px;font-size:var(--fs-label);border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;">
         ${state.myCompanyIds.map(id=>{ const c = state.companies.find(x=>x.id===id); const n = id===state.currentCompanyId ? 0 : getMyPendingRequests(id).length; return `<option value="${escH(id)}" ${id===state.currentCompanyId?'selected':''}>${escH(c?c.nameAr:id)}${n ? ' ('+n+' بانتظارك)' : ''}</option>`; }).join('')}
       </select>`
     : '';
