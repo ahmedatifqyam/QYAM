@@ -1,9 +1,9 @@
 const SUPABASE_URL = 'https://xisaigwntqeowathxpsr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xjXn7s_Jn8U3uVttzEgUFw_pGK5XJwH';
 // رقم الإصدار (رئيسي.ميزة.إصلاح): يزيد الأوسط مع كل ميزة جديدة والأخير مع كل إصلاح، والأول مع تغيير كبير. يُحدَّث مع كل نشر.
-const APP_VERSION = '1.62.6', APP_VERSION_DATE = '2026-12-01';
+const APP_VERSION = '1.63.0', APP_VERSION_DATE = '2026-12-02';
 // ساعات العمل: تُحسب من سجل التحديثات عند كل نشر (tools/workhours.py)، ويُضاف إليها تقدير مدير النظام لما قبل السجل وخارجه
-const APP_WORK = {hours:440, base:440, extra:0, at:'2026-12-01T23:09:24+03:00', since:'2026-09-05'};
+const APP_WORK = {hours:441, base:440, extra:1.4, at:'2026-12-02T01:00:17+03:00', since:'2026-09-05'};
 // مالك النظام: حساب مدير النظام صاحب الهاتف 98937472 — لا يُحذف، وساعات العمل تظهر له وحده (الحماية في القاعدة: qy_owner_guard)
 const OWNER_PHONE = '98937472';
 function isOwnerUser(u){ return !!u && u.role==='admin' && String(u.phone||'').replace(/\D/g,'').endsWith(OWNER_PHONE); }
@@ -551,7 +551,8 @@ function dbUserToState(u){
     isGeneral:!!u.is_general, noRequestApprover:!!u.no_request_approver, noNextApprover:!!u.no_next_approver, directToTransfer:!!u.direct_to_transfer,
     approvalDeadlineDays:(u.approval_deadline_days===undefined||u.approval_deadline_days===null ? null : Number(u.approval_deadline_days)), escalateMode:u.escalate_mode||'', escalateUserId:u.escalate_user_id||null,
     orgDeptId:u.org_dept_id||null,
-    paperApproval:!!u.paper_approval, paperProxyIds:Array.isArray(u.paper_proxy_ids) ? u.paper_proxy_ids : []
+    paperApproval:!!u.paper_approval, paperProxyIds:Array.isArray(u.paper_proxy_ids) ? u.paper_proxy_ids : [],
+    theme:u.theme||null   // ثيم الواجهة الخاص بالحساب (يتبعه أينما دخل)؛ فارغ = يتبع افتراضي الجهاز
   };
 }
 function dbCenterToState(c){
@@ -644,7 +645,7 @@ const USER_COLS = 'id,phone,name,role,center_id,signature_data,stamp_data,email,
   + 'signature_mode,signature_color,signature_width,company_id,'
   + 'stamp_data_2,manager_id,notif_seen_at,job_title,level_id,request_approver_id,'
   + 'next_approver_id,exec_substitute_id,is_general,no_request_approver,no_next_approver,direct_to_transfer,'
-  + 'approval_deadline_days,escalate_mode,escalate_user_id,auth_id,is_suspended,suspended_at,suspended_note,skip_review,paper_approval,paper_proxy_ids,org_dept_id';
+  + 'approval_deadline_days,escalate_mode,escalate_user_id,auth_id,is_suspended,suspended_at,suspended_note,skip_review,paper_approval,paper_proxy_ids,org_dept_id,theme';
 
 async function reloadUsers(){
   const {data, error} = await db.from('users').select(USER_COLS);
@@ -2183,6 +2184,7 @@ async function restoreSession(){
     }catch(e){}
 
     state.user = {id:user.id, role:user.role, name:user.name};
+    applyUserTheme(user);
     setupCompanyAccess(user);
     state.view = user.role==='admin' ? 'admin' : 'dashboard';
   }catch(e){ console.error('restoreSession error', e); }
@@ -3526,11 +3528,19 @@ const THEME_LIST = [
   {key:'emerald', name:'أخضر زمردي', dot:'#1F5C3F'},
   {key:'maroon', name:'عنابي', dot:'#6B1F2A'},
   {key:'slate', name:'رمادي أنيق', dot:'#3A4652'},
+  {key:'rose', name:'وردي', dot:'#8E3B5C'},
+  {key:'lavender', name:'بنفسجي', dot:'#4A3B6B'},
+  {key:'mauve', name:'موف', dot:'#6B4060'},
 ];
 function themeKey(){
   const t = document.documentElement.getAttribute('data-theme');
   return THEME_LIST.some(x=>x.key===t) ? t : 'light';
 }
+// يُطبَّق على <html> فوراً (محلياً وبصرياً) ثم يُحفَظ: في localStorage (عرض سريع فور فتح الصفحة
+// قبل اكتمال تحميل الحساب)، وفي عمود المستخدم بقاعدة البيانات (يتبع الحساب لا الجهاز، تحديث
+// على نفس السطر دائماً لا إضافة سطر جديد). أثناء «التصفح كمستخدم آخر» يُحفَظ لذلك المستخدم
+// تحديداً لأن state.user.id يشير إليه حينها — وهذا هو المتوقَّع: يظهر للأدمن وللمستخدم نفسه
+// لاحقاً ثيم ذلك الحساب تحديداً.
 function setTheme(key){
   if(!THEME_LIST.some(x=>x.key===key)) return;
   document.documentElement.setAttribute('data-theme', key);
@@ -3538,6 +3548,22 @@ function setTheme(key){
   toggleThemePanel(false);
   toggleMoreMenu(false);
   renderTopbar();
+  if(state.user && state.user.id){
+    const uid = state.user.id;
+    db.from('users').update({theme:key}).eq('id', uid).then(res=>{
+      if(res && res.error){ console.error('حفظ الثيم', res.error); return; }
+      const rec = state.users.find(u=>u.id===uid); if(rec) rec.theme = key;
+    });
+  }
+}
+// يُطبَّق بعد تسجيل الدخول/استعادة الجلسة: لو الحساب له ثيم محفوظ، يتجاوز افتراضي الجهاز.
+// لو لم يختر هذا الحساب ثيماً بعد (null)، يبقى الثيم الحالي (من localStorage أو النظام) كما هو.
+function applyUserTheme(user){
+  const t = user && user.theme;
+  if(t && THEME_LIST.some(x=>x.key===t) && document.documentElement.getAttribute('data-theme')!==t){
+    document.documentElement.setAttribute('data-theme', t);
+    try{ localStorage.setItem('qayam_theme', t); }catch(e){}
+  }
 }
 function toggleThemePanel(force){
   const panel = document.getElementById('tbThemePanel'); if(!panel) return;
@@ -3739,6 +3765,7 @@ function impersonateUser(userId){
   assistantReset(); state.dashOwner='all';
   state.impersonatingFromAdmin = state.user.id; state._impSeenAt = 0;
   state.user = {id: target.id, role: target.role, name: target.name};
+  applyUserTheme(target);
   setupCompanyAccess(target);
   state.cx.balances = []; state.cx.centerId = null; state.cx.itemId = ''; loadCxLight();
   state.view = 'dashboard';
@@ -3751,6 +3778,7 @@ function returnToAdmin(){
   if(!admin) return;
   assistantReset(); state.dashOwner='all';
   state.user = {id: admin.id, role: admin.role, name: admin.name};
+  applyUserTheme(admin);
   setupCompanyAccess(admin);
   state.cx.balances = []; state.cx.centerId = null; state.cx.itemId = ''; loadCxLight();
   state.impersonatingFromAdmin = null;
@@ -3954,6 +3982,7 @@ async function finishLogin(authUid){
     return;
   }
   state.user = {id:user.id, role:user.role, name:user.name};
+  applyUserTheme(user);
   setupCompanyAccess(user);
   loadLoginAliases();
   const remember = document.getElementById('rememberMeCheck')?.checked;

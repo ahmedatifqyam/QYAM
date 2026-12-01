@@ -68,10 +68,24 @@
     --ink:#3A4652; --paper:#F6F7F8; --card:#FFFFFF;
     --line:#E1E5E9; --muted:#6B7684; --text:#2A3138; --ink-text:#2A3138;
   }
+  /* ثيمات بألوان نسائية (وردي، بنفسجي، موف) — نفس أسلوب الثيمات أعلاه */
+  [data-theme="rose"]{
+    --ink:#8E3B5C; --paper:#FBF4F6; --card:#FFFFFF;
+    --line:#F0DCE4; --muted:#8A5E6C; --text:#3A1F28; --ink-text:#3A1F28;
+  }
+  [data-theme="lavender"]{
+    --ink:#4A3B6B; --paper:#F6F4FB; --card:#FFFFFF;
+    --line:#E3DCF0; --muted:#6E6286; --text:#2A2338; --ink-text:#2A2338;
+  }
+  [data-theme="mauve"]{
+    --ink:#6B4060; --paper:#FAF4F8; --card:#FFFFFF;
+    --line:#EDDCE6; --muted:#8A6478; --text:#3A2430; --ink-text:#3A2430;
+  }
   /* المستندات المطبوعة (طلب الصرف، الفاتورة، العقود...) تبقى فاتحة دائماً في كل الثيمات */
   [data-theme="dark"] .doc-page, [data-theme="gold"] .doc-page, [data-theme="teal"] .doc-page,
   [data-theme="royal"] .doc-page, [data-theme="emerald"] .doc-page, [data-theme="maroon"] .doc-page,
-  [data-theme="slate"] .doc-page{
+  [data-theme="slate"] .doc-page, [data-theme="rose"] .doc-page, [data-theme="lavender"] .doc-page,
+  [data-theme="mauve"] .doc-page{
     --card:#FFFFFF; --paper:#F7F6F2; --line:#E3E0D6; --muted:#56554F; --text:#2C2B27; --ink-text:#1B2733;
     --blue-bg:#E8F0F6; --amber-bg:#FBF0DC; --green-bg:#E5F3EA; --red-bg:#FBEAE7; --teal-bg:#E4F1EE;
     --info-bg:#EEF5FC; --violet-bg:#EEF2FF; --paper-2:#FAF9F6; --line-2:#CFCBBE;
