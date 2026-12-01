@@ -335,7 +335,7 @@
   .fb .fb-n{margin-right:auto;font-weight:800;color:var(--ink-text);font-size:var(--fs-body);}
   .fb.on{font-weight:800;box-shadow:inset 0 1px 3px rgba(0,0,0,.12);}
   .fb:disabled{opacity:.45;cursor:default;}
-  .fb.fb-neu.on{background:var(--ink);color:#fff;border-color:#0f1820;}
+  .fb.fb-neu.on{background:var(--ink);color:#fff;border-color:color-mix(in srgb, var(--ink) 80%, #000 20%);}
   .fb.fb-neu.on .fb-n{color:#fff;}
   .fb:hover:not(:disabled):not(.on){background:var(--paper-2);}
   @media (max-width:640px){ .fbar .fb,.dash-filt-own .fb{width:calc(50% - 3px);} .dash-filt-own{width:100%;flex-wrap:wrap;} }
@@ -520,7 +520,7 @@
   .btn.btn-xs2{--btn-h:40px; --btn-w:70px;  --btn-fs:12px;   --btn-fs2:10px;}     /* 8 الجديد المزدوج */
   .btn.btn-lg2,.btn.btn-md2,.btn.btn-sm2,.btn.btn-xs2{flex-direction:column;gap:0;line-height:1.1;}
   .btn .bl2{font-size:var(--btn-fs2);font-weight:600;opacity:.85;}
-  .btn-primary{background:#22415C;color:#fff;border-color:#182D40;box-shadow:0 2px 6px rgba(27,39,51,0.4);}
+  .btn-primary{background:var(--ink);color:#fff;border-color:var(--ink-text);box-shadow:0 2px 6px rgba(0,0,0,0.35);}
   .btn-primary:hover{opacity:.9;}
   .btn-approve{background:var(--card);color:var(--green);border:2px solid var(--green);box-shadow:0 1px 4px rgba(0,0,0,0.08);}
   .btn-reject{background:var(--card);color:var(--red);border:2px solid var(--red);box-shadow:0 1px 4px rgba(0,0,0,0.08);}
@@ -576,10 +576,10 @@
   .sel-add{align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:3px 4px;height:40px;gap:4px;}
   .sel-add:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-bg);}
   #app .sel-add > select,#app .sel-add > input{height:32px !important;border:0 !important;box-shadow:none !important;background:transparent;}
-  .mini-add{flex:0 0 32px;width:32px;height:32px;border:0;border-radius:6px;background:#22415C;color:#fff;}
+  .mini-add{flex:0 0 32px;width:32px;height:32px;border:0;border-radius:6px;background:var(--ink);color:#fff;}
   .mini-add:hover{background:var(--blue);}
   .mini-add.mini-edit{background:var(--blue-bg);color:var(--blue);}
-  .calc-in{height:32px !important;left:4px !important;background:#22415C;color:#fff;}
+  .calc-in{height:32px !important;left:4px !important;background:var(--ink);color:#fff;}
   .calc-in:hover{background:var(--blue);}
   .back-link{display:block;width:fit-content;margin-right:auto;margin-left:0;}
   .adm-nav2,.adm-subs-solo{position:sticky;top:var(--topbar-h,56px);z-index:9;}
@@ -646,7 +646,7 @@
   input.b-statement, .row > *:has(> .b-statement){--fw:580px;}
   .field-with-calc{position:relative;display:block;width:100%;max-width:280px;}
   .field-with-calc input{width:100%;max-width:100%;padding-left:62px;}
-  .calc-in{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:50px;height:32px;border:0;border-radius:6px;background:#22415C;color:#fff;cursor:pointer;font-size:var(--fs-label);font-weight:600;line-height:1;padding:0;font-family:inherit;}
+  .calc-in{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:50px;height:32px;border:0;border-radius:6px;background:var(--ink);color:#fff;cursor:pointer;font-size:var(--fs-label);font-weight:600;line-height:1;padding:0;font-family:inherit;}
   .calc-in:hover{background:var(--blue-bg);}
   .beneficiary-block{border:2px solid var(--line);border-radius:8px;padding:16px;margin-top:16px;background:var(--card);}
   .beneficiary-block-header{font-size:var(--fs-label);font-weight:700;color:var(--blue);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;}
@@ -977,7 +977,7 @@
   .field-with-btn input{flex:1;min-width:0;}
   .field-with-btn .btn{align-self:center;flex:0 0 auto;}
   .btn-inline{
-    background:#22415C;color:#fff;border:none;border-radius:6px;
+    background:var(--ink);color:#fff;border:none;border-radius:6px;
     padding:0 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;
     flex-shrink:0;width:110px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.25);transition:box-shadow .15s, transform .1s;
   }
@@ -1507,10 +1507,11 @@
     .brand-name{font-size:var(--fs-label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
     .brand-sep{display:none;}
     .brand-co-group{display:flex;min-width:0;flex:0 1 auto;}   /* اسم الشركة يبقى ظاهراً ويُقتطع عند الضيق */
-    .brand-co-group .brand-slot{display:none;}
-    .brand-co-group .brand-sub{font-size:var(--fs-hint);max-width:34vw;flex-direction:row;align-items:center;gap:4px;white-space:nowrap;}   /* سطر واحد لا سطرين: يمنع أي فيض رأسي على الهاتف */
-    .brand-co-group .brand-sub{overflow:hidden;} .brand-sub .bs-co,.brand-sub .bs-center{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;} .brand-sub .bs-co{flex-shrink:2;} .brand-sub .bs-center{font-size:var(--fs-xs);margin-top:0;flex-shrink:3;}
-    .brand-sub .bs-center::before{content:'·';margin-left:4px;opacity:.7;}
+    .brand-co-group .brand-slot{width:20px;height:20px;flex:0 0 20px;}   /* شعار الشركة يظهر مصغّراً على الهاتف بدل إخفائه بالكامل */
+    .brand-co-group .brand-sub{font-size:var(--fs-hint);max-width:34vw;flex-direction:column;align-items:flex-start;gap:0;white-space:normal;}   /* سطران: اسم الشركة فوق ثم المركز، بدل الاقتطاع بثلاث نقاط */
+    .brand-co-group .brand-sub{overflow:hidden;} .brand-sub .bs-co,.brand-sub .bs-center{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;}
+    .brand-sub .bs-center{font-size:var(--fs-xs);margin-top:0;opacity:.85;}
+    .brand-sub .bs-center::before{content:'';margin-left:0;}
     .topbar:has(.tb-company) .brand-co-group{display:none;}   /* من عنده قائمة شركات يراها فيها */
     .topbar-right{flex:0 1 auto;}             /* لا يتمدد فيُبعد الأدوات عن اسم الشركة بفراغ فارغ */
     .topbar-right .tb-tools{flex:0 0 auto;gap:1px;min-width:0;margin-right:0;}
