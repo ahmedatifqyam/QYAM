@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://xisaigwntqeowathxpsr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xjXn7s_Jn8U3uVttzEgUFw_pGK5XJwH';
 // رقم الإصدار (رئيسي.ميزة.إصلاح): يزيد الأوسط مع كل ميزة جديدة والأخير مع كل إصلاح، والأول مع تغيير كبير. يُحدَّث مع كل نشر.
-const APP_VERSION = '1.60.5', APP_VERSION_DATE = '2026-12-01';
+const APP_VERSION = '1.61.0', APP_VERSION_DATE = '2026-12-01';
 // ساعات العمل: تُحسب من سجل التحديثات عند كل نشر (tools/workhours.py)، ويُضاف إليها تقدير مدير النظام لما قبل السجل وخارجه
 const APP_WORK = {hours:354, base:350, extra:3.7, at:'2026-11-14', since:'2026-09-05'};
 // مالك النظام: حساب مدير النظام صاحب الهاتف 98937472 — لا يُحذف، وساعات العمل تظهر له وحده (الحماية في القاعدة: qy_owner_guard)
@@ -3534,6 +3534,45 @@ try{
     });
   }
 }catch(e){}
+// قائمة «أدوات أخرى» بالشريط العلوي (على الهاتف فقط؛ في سطح المكتب تبقى الأزرار كما هي صفاً واحداً)
+function toggleMoreMenu(force){
+  const panel = document.getElementById('tbMorePanel'); if(!panel) return;
+  const open = force===undefined ? !panel.classList.contains('open') : !!force;
+  panel.classList.remove('tb-attn');
+  panel.classList.toggle('open', open);
+  const btn = document.getElementById('tbMoreBtn'); if(btn) btn.classList.toggle('on', open);
+  if(open && btn){   // تثبيت القائمة فعلياً تحت زر ⋯ أينما وقع (الثابت موضعه بالنسبة للشاشة لا للشريط، لأن الشريط overflow:hidden)
+    const r = btn.getBoundingClientRect();
+    panel.style.left = 'auto';
+    panel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+    panel.style.top = (r.bottom + 6) + 'px';
+  }
+}
+document.addEventListener('mousedown', function(e){
+  const p = document.getElementById('tbMorePanel');
+  if(p && p.classList.contains('open') && !e.target.closest('#tbMorePanel') && !e.target.closest('#tbMoreBtn')) toggleMoreMenu(false);
+});
+document.addEventListener('keydown', function(e){
+  const p = document.getElementById('tbMorePanel');
+  if(e.key==='Escape' && p && p.classList.contains('open')) toggleMoreMenu(false);
+});
+// أول مرة فعلياً يفتح فيها المستخدم النظام على الهاتف: تُفتح القائمة تلقائياً لحظات ليعرف أن الأزرار موجودة هناك،
+// ثم تُغلق من تلقاء نفسها بحركة (اهتزاز خفيف) تلفت الانتباه إلى مكانها، ولا يتكرر هذا بعدها أبداً
+function maybeIntroduceMoreMenu(){
+  if(window.innerWidth > 640) return;   // الزر الجامع خاص بالهاتف فقط
+  let seen = null; try{ seen = localStorage.getItem('qayam_moreMenuSeen'); }catch(e){}
+  if(seen) return;
+  const panel = document.getElementById('tbMorePanel'), btn = document.getElementById('tbMoreBtn');
+  if(!panel || !btn) return;
+  try{ localStorage.setItem('qayam_moreMenuSeen', '1'); }catch(e){}
+  setTimeout(()=>{
+    toggleMoreMenu(true);
+    setTimeout(()=>{
+      panel.classList.add('tb-attn');
+      setTimeout(()=>{ toggleMoreMenu(false); }, 600);   // تهتز قليلاً قبل أن تُغلق فعلاً
+    }, 60000);   // دقيقة كاملة، بما أنها تظهر مرة واحدة فقط طوال عمر الاستخدام
+  }, 600);   // تأخير بسيط حتى تستقر الصفحة أولاً بعد الدخول
+}
 // أيقونة الطباعة بالشريط العلوي: في الطلب تفتح معاينته وتطبع، وفي غيره تطبع الصفحة الحالية
 async function topPrint(){
   if(state.view==='detail' && state.activeReqId){ await openPrintPreview(state.activeReqId); setTimeout(()=>window.print(), 500); return; }
@@ -3610,13 +3649,16 @@ function renderTopbar(){
       ${companySwitcher}
       ${impersonateSwitcher}
       ${bellBtn}
-      <button type="button" class="tb-icon" id="themeBtn" data-on-click="toggleTheme" title="${currentTheme()==='dark' ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}" aria-label="تبديل الوضع الليلي/النهاري">${currentTheme()==='dark'
-        ? '<svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
-        : '<svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>'
-      }</button>
-      <button type="button" class="tb-icon" id="printBtn" data-on-click="topPrint" title="${state.view==='detail'||state.view==='printPreview' ? 'طباعة الطلب / حفظ PDF' : state.view==='orgTree' ? 'طباعة الشجرة كاملة' : 'طباعة هذه الصفحة'}" aria-label="طباعة"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg></button>
-      <button type="button" class="tb-icon" id="searchBtn" data-on-click="toggleSearch" title="بحث عن صفحة أو طلب (F أو Ctrl+F)" aria-label="بحث"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
-      <button type="button" class="tb-icon" data-on-click="refreshNow" data-on-click-args="${qa([true])}" title="تحديث بيانات الطلبات" aria-label="تحديث"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
+      <button type="button" class="tb-icon tb-more-btn" id="tbMoreBtn" data-on-click="toggleMoreMenu" title="أدوات أخرى" aria-label="أدوات أخرى"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <div class="tb-more-panel" id="tbMorePanel">
+        <button type="button" class="tb-icon" id="themeBtn" data-on-click="toggleTheme" title="${currentTheme()==='dark' ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}" aria-label="تبديل الوضع الليلي/النهاري">${currentTheme()==='dark'
+          ? '<svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
+          : '<svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>'
+        }<span class="tb-more-label">${currentTheme()==='dark' ? 'الوضع النهاري' : 'الوضع الليلي'}</span></button>
+        <button type="button" class="tb-icon" id="printBtn" data-on-click="topPrint" title="${state.view==='detail'||state.view==='printPreview' ? 'طباعة الطلب / حفظ PDF' : state.view==='orgTree' ? 'طباعة الشجرة كاملة' : 'طباعة هذه الصفحة'}" aria-label="طباعة"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg><span class="tb-more-label">طباعة</span></button>
+        <button type="button" class="tb-icon" id="searchBtn" data-on-click="toggleSearch" title="بحث عن صفحة أو طلب (F أو Ctrl+F)" aria-label="بحث"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="tb-more-label">بحث</span></button>
+        <button type="button" class="tb-icon" data-on-click="refreshNow" data-on-click-args="${qa([true])}" title="تحديث بيانات الطلبات" aria-label="تحديث"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span class="tb-more-label">تحديث</span></button>
+      </div>
     </div>
     <div class="search-float" id="searchFloat">
       <div class="search-box">
@@ -7551,6 +7593,7 @@ function render(){
   if(state.user) startReviewTicker();   // عدّاد نافذة المراجعة إن كان لي طلب لم يُرقَّم بعد
   renderBrand();
   renderTopbar();
+  if(state.user && !window._moreMenuChecked){ window._moreMenuChecked = true; maybeIntroduceMoreMenu(); }
   renderAppNav();
   renderDbBadge();
   const app = document.getElementById('app');
@@ -8043,6 +8086,7 @@ function floatsPlace(){
   document.querySelectorAll('#app .tip-body:not([hidden])').forEach(el=>{ if(el._tipBtn && el._tipBtn.isConnected) tipPlace(el, el._tipBtn); });
   document.querySelectorAll('#app .qs-wrap.open').forEach(qsPlace);
   const pb = document.getElementById('tbTipBox'), pt = document.getElementById('tbTip'); if(pb && !pb.hidden && pt) tipPlace(pb, pt);
+  const mp = document.getElementById('tbMorePanel'); if(mp && mp.classList.contains('open')) toggleMoreMenu(true);
 }
 window.addEventListener('scroll', ()=>requestAnimationFrame(floatsPlace), true);
 window.addEventListener('resize', ()=>requestAnimationFrame(floatsPlace));
