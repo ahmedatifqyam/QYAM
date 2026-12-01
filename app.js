@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://xisaigwntqeowathxpsr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xjXn7s_Jn8U3uVttzEgUFw_pGK5XJwH';
 // رقم الإصدار (رئيسي.ميزة.إصلاح): يزيد الأوسط مع كل ميزة جديدة والأخير مع كل إصلاح، والأول مع تغيير كبير. يُحدَّث مع كل نشر.
-const APP_VERSION = '1.60.0', APP_VERSION_DATE = '2026-12-01';
+const APP_VERSION = '1.60.2', APP_VERSION_DATE = '2026-12-01';
 // ساعات العمل: تُحسب من سجل التحديثات عند كل نشر (tools/workhours.py)، ويُضاف إليها تقدير مدير النظام لما قبل السجل وخارجه
 const APP_WORK = {hours:354, base:350, extra:3.7, at:'2026-11-14', since:'2026-09-05'};
 // مالك النظام: حساب مدير النظام صاحب الهاتف 98937472 — لا يُحذف، وساعات العمل تظهر له وحده (الحماية في القاعدة: qy_owner_guard)
@@ -2000,7 +2000,7 @@ async function renderVerifyPage(reqId){
         // عمود الحسابات بـ direction:rtl: أول عنصر في المصفوفة يظهر أقصى اليمين.
         // فالترتيب البصري من اليمين: المبلغ ← − الخصم ← + الإضافي
         let calcParts = [];
-        calcParts.push(`<span style="font-variant-numeric:tabular-nums;color:var(--ink);">${fmtAmt(amount)}</span>`);
+        calcParts.push(`<span style="font-variant-numeric:tabular-nums;color:var(--ink-text);">${fmtAmt(amount)}</span>`);
         if(ded>0)   calcParts.push(`<span style="color:var(--red);">−&nbsp;${fmtAmt(ded)}</span>`);
         if(extra>0) calcParts.push(`<span style="color:var(--green);">+&nbsp;${fmtAmt(extra)}</span>`);
         const calcDisplay = (ded>0||extra>0) ? calcParts.join(' ') : '';
@@ -13103,9 +13103,9 @@ function highlightIssueText(text){
       const name = part.slice(1,-1);
       const u = state.users.find(x=>x.name===name);
       if(u){
-        return '"<span'+qon('click', qhs([["#24",[]]], qh('goEditUser', u.id)))+' style="color:var(--ink);font-weight:700;cursor:pointer;text-decoration:underline dotted;">'+escH(name)+'</span>"';
+        return '"<span'+qon('click', qhs([["#24",[]]], qh('goEditUser', u.id)))+' style="color:var(--ink-text);font-weight:700;cursor:pointer;text-decoration:underline dotted;">'+escH(name)+'</span>"';
       }
-      return '<b style="color:var(--ink);font-weight:700;">'+escH(part)+'</b>';
+      return '<b style="color:var(--ink-text);font-weight:700;">'+escH(part)+'</b>';
     }
     return escH(part);
   }).join('');
@@ -13313,7 +13313,7 @@ async function renderOrgTree(app){
     </div>`).join('') : `<div style="font-size:var(--fs-label);color:var(--green);">✓ لا توجد ملاحظات هيكلية</div>`;
   const issuesHtml = `
     <div style="display:flex;gap:0;border-bottom:2px solid var(--line);margin-bottom:12px;">
-      <button type="button" id="structureTabErrors" data-on-click="#94" class="active" style="background:none;border:none;padding:6px 14px;font-size:var(--fs-label);font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--ink);">
+      <button type="button" id="structureTabErrors" data-on-click="#94" class="active" style="background:none;border:none;padding:6px 14px;font-size:var(--fs-label);font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--ink-text);">
         ⛔ أخطاء${criticalIssues.length ? ` (${criticalIssues.reduce((s,x)=>s+x.issues.length,0)})` : ''}
       </button>
       <button type="button" id="structureTabWarns" data-on-click="#95" style="background:none;border:none;padding:6px 14px;font-size:var(--fs-label);font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--muted);">
@@ -15178,7 +15178,7 @@ function renderDashboard(app){
               <span data-label="تاريخ الطلب" class="req-field-value">${r.dateGreg ? `<div>${dmyStr(r.dateGreg)}</div><div style="font-size:var(--fs-xs);color:var(--muted);">${createdTimePart}</div>` : '—'}</span>
               <span data-label="تاريخ الصرف" class="req-field-value">${paidEntry ? `<div>${paidDatePart}</div><div style="font-size:var(--fs-xs);color:var(--muted);">${paidTimePart}</div>` : '—'}</span>
               <span data-label="المستفيدون" class="req-field-value" style="padding-right:22px;">${r.beneficiaries.length}</span>
-              <span data-label="المبلغ" class="req-field-value" style="font-weight:700;color:var(--ink);">${fmtKWDHtml(r.totalAmount)} د.ك</span>
+              <span data-label="المبلغ" class="req-field-value" style="font-weight:700;color:var(--ink-text);">${fmtKWDHtml(r.totalAmount)} د.ك</span>
               <span data-label="الحالة">
                 ${isUnderReview(r)
                   ? `<span class="badge" style="background:var(--amber-bg);color:var(--amber);" title="لم يُرسل نهائياً بعد — لا يراه المعتمدون">قيد المراجعة</span>`
@@ -15236,7 +15236,7 @@ function renderDashboard(app){
 
   const statCards = `
     <div class="stat-cards">
-      <div class="stat-card" style="cursor:pointer;${statusFilter==='all'?'border-color:var(--ink);':''}" data-on-click="#116"><span class="stat-num">${totalCount}</span><span class="stat-label">إجمالي الطلبات</span></div>
+      <div class="stat-card" style="cursor:pointer;${statusFilter==='all'?'border-color:var(--ink-text);':''}" data-on-click="#116"><span class="stat-num">${totalCount}</span><span class="stat-label">إجمالي الطلبات</span></div>
       <div class="stat-card" style="cursor:pointer;${statusFilter==='completed'?'border-color:var(--green);':''}" data-on-click="#119"><span class="stat-num" style="color:var(--green);">${paidCount}</span><span class="stat-label">معتمدة ومصروفة</span></div>
       <div class="stat-card" style="cursor:pointer;${statusFilter==='pending'?'border-color:var(--amber);':''}" data-on-click="#120"><span class="stat-num" style="color:var(--amber);">${pendingCount}</span><span class="stat-label">قيد الانتظار</span></div>
       <div class="stat-card" style="cursor:pointer;${statusFilter==='completed'?'border-color:var(--blue);':''}" data-on-click="#119"><span class="stat-num" style="color:var(--blue);font-size:var(--fs-h3);">${fmtKWDHtml(paidSum)} د.ك</span><span class="stat-label">إجمالي المصروف</span></div>
@@ -15299,7 +15299,7 @@ function renderOldCoPanel(){
         <span data-label="تاريخ الطلب" class="req-field-value">${r.dateGreg ? dmyStr(r.dateGreg) : '—'}</span>
         <span data-label="تاريخ الصرف" class="req-field-value">${pd||'—'}</span>
         <span data-label="المستفيدون" class="req-field-value" style="padding-right:22px;">${(r.beneficiaries||[]).length}</span>
-        <span data-label="المبلغ" class="req-field-value" style="font-weight:700;color:var(--ink);">${fmtKWDHtml(r.totalAmount)} د.ك</span>
+        <span data-label="المبلغ" class="req-field-value" style="font-weight:700;color:var(--ink-text);">${fmtKWDHtml(r.totalAmount)} د.ك</span>
         <span data-label="الحالة">${deferActive(r) ? deferBadge(r) : statusBadge(r.status, r.isCancelled, false, true)}${reqPaperBadge(r)}</span>
       </div>`; }).join('')}
   </div></div>` : '<div class="empty">لا توجد طلبات ضمن هذا الاختيار</div>';
@@ -15703,7 +15703,7 @@ function renderNewRequest(app){
         <span id="totalPreviewWords" style="flex:1;text-align:center;font-size:var(--fs-hint);font-weight:600;color:#D8DEE6;overflow:hidden;"></span>
         <b id="totalPreview" style="font-size:var(--fs-h1);flex-shrink:0;">0.000 د.ك</b>
       </div>
-      <div id="amountLimitWarning" class="nr-wide" style="display:none;background:var(--amber-bg);color:var(--ink);border:1px solid var(--amber);border-radius:6px;padding:10px 14px;font-size:var(--fs-hint);margin-top:10px;"></div>
+      <div id="amountLimitWarning" class="nr-wide" style="display:none;background:var(--amber-bg);color:var(--ink-text);border:1px solid var(--amber);border-radius:6px;padding:10px 14px;font-size:var(--fs-hint);margin-top:10px;"></div>
 
       <div class="nr-wide nr-route-notes">
       ${cxRouteFieldHtml(d)}
@@ -15722,7 +15722,7 @@ function renderNewRequest(app){
     <div class="sticky-submit-bar no-print">
       ${qyBackBtn()}
       <button type="button" class="btn btn-ghost btn-md" title="إضافة مستفيد" style="flex:0 0 auto;" data-on-click="addBeneficiaryRow">+ إضافة مستفيد</button>
-      <button id="amountLimitBadge" type="button" data-on-click="scrollToAmountWarning" title="اضغط لعرض تفاصيل التحذير" style="display:none;background:var(--amber-bg);color:var(--ink);border:2px solid var(--amber);border-radius:24px;padding:9px 18px;font-size:var(--fs-h3);font-weight:700;white-space:nowrap;align-items:center;gap:8px;cursor:pointer;">
+      <button id="amountLimitBadge" type="button" data-on-click="scrollToAmountWarning" title="اضغط لعرض تفاصيل التحذير" style="display:none;background:var(--amber-bg);color:var(--ink-text);border:2px solid var(--amber);border-radius:24px;padding:9px 18px;font-size:var(--fs-h3);font-weight:700;white-space:nowrap;align-items:center;gap:8px;cursor:pointer;">
         <span style="font-size:var(--fs-h1);line-height:1;">⚠️</span> تجاوز الحد
       </button>
       <button class="btn btn-primary submit-draft-trigger btn-md" ${canSend?'':`disabled title="${noSendTip}"`} data-on-click="submitDraft">${state.editingReqId ? 'حفظ التعديلات' : 'إرسال للاعتماد'}</button>
@@ -15799,7 +15799,7 @@ function renderAppRequestView(req){
       </td>
       <td style="${mainBorder}"><div class="amt-signed"><span class="amt-number" dir="ltr">${fmtKWDHtml(b.amount)}</span></div></td>
       <td class="cell-right" style="${mainBorder}">${escH(b.notes || '')}</td>
-      <td rowspan="${rowCount}" style="font-weight:700;color:var(--ink);"><div class="amt-signed"><span class="amt-number" dir="ltr" style="width:70px;">${fmtKWDHtml(net)}</span></div></td>
+      <td rowspan="${rowCount}" style="font-weight:700;color:var(--ink-text);"><div class="amt-signed"><span class="amt-number" dir="ltr" style="width:70px;">${fmtKWDHtml(net)}</span></div></td>
     </tr>${extraRows.join('')}`;
   }).join('');
 
