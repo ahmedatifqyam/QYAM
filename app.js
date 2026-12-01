@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://xisaigwntqeowathxpsr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xjXn7s_Jn8U3uVttzEgUFw_pGK5XJwH';
 // رقم الإصدار (رئيسي.ميزة.إصلاح): يزيد الأوسط مع كل ميزة جديدة والأخير مع كل إصلاح، والأول مع تغيير كبير. يُحدَّث مع كل نشر.
-const APP_VERSION = '1.61.2', APP_VERSION_DATE = '2026-12-01';
+const APP_VERSION = '1.62.0', APP_VERSION_DATE = '2026-12-01';
 // ساعات العمل: تُحسب من سجل التحديثات عند كل نشر (tools/workhours.py)، ويُضاف إليها تقدير مدير النظام لما قبل السجل وخارجه
 const APP_WORK = {hours:354, base:350, extra:3.7, at:'2026-11-14', since:'2026-09-05'};
 // مالك النظام: حساب مدير النظام صاحب الهاتف 98937472 — لا يُحذف، وساعات العمل تظهر له وحده (الحماية في القاعدة: qy_owner_guard)
@@ -3516,19 +3516,57 @@ function runSearchSection(i){
 
 function toggleImpMin(v){ try{ localStorage.setItem('qayam_imp_min', v?'1':'0'); }catch(e){} renderTopbar(); }
 
-// الوضع الليلي: يُطبَّق أول مرة من theme-init.js (قبل الرسم)؛ هذه الدوال تتحكم فيه بعد ذلك
-function currentTheme(){ return document.documentElement.getAttribute('data-theme')==='dark' ? 'dark' : 'light'; }
-function toggleTheme(){
-  const next = currentTheme()==='dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  try{ localStorage.setItem('qayam_theme', next); }catch(e){}
+// الثيمات: تُطبَّق أول مرة من theme-init.js (قبل الرسم)؛ هذه الدوال تتحكم فيها بعد ذلك
+const THEME_LIST = [
+  {key:'light', name:'نهاري', icon:'sun'},
+  {key:'dark', name:'ليلي', icon:'moon'},
+  {key:'gold', name:'ذهبي', dot:'#6B4A1E'},
+  {key:'teal', name:'تركواز', dot:'#00656B'},
+  {key:'royal', name:'أزرق ملكي', dot:'#1E3A5F'},
+  {key:'emerald', name:'أخضر زمردي', dot:'#1F5C3F'},
+  {key:'maroon', name:'عنابي', dot:'#6B1F2A'},
+  {key:'slate', name:'رمادي أنيق', dot:'#3A4652'},
+];
+function themeKey(){
+  const t = document.documentElement.getAttribute('data-theme');
+  return THEME_LIST.some(x=>x.key===t) ? t : 'light';
+}
+function setTheme(key){
+  if(!THEME_LIST.some(x=>x.key===key)) return;
+  document.documentElement.setAttribute('data-theme', key);
+  try{ localStorage.setItem('qayam_theme', key); }catch(e){}
+  toggleThemePanel(false);
+  toggleMoreMenu(false);
   renderTopbar();
 }
+function toggleThemePanel(force){
+  const panel = document.getElementById('tbThemePanel'); if(!panel) return;
+  const open = force===undefined ? !panel.classList.contains('open') : !!force;
+  panel.classList.toggle('open', open);
+  const btn = document.getElementById('themeBtn'); if(btn) btn.classList.toggle('on', open);
+  if(open && btn){
+    const r = btn.getBoundingClientRect();
+    panel.style.top = (r.bottom + 6) + 'px';
+    const margin = 10;
+    const panelW = panel.offsetWidth || 170;
+    let leftPos = r.right - panelW;
+    leftPos = Math.max(margin, Math.min(leftPos, window.innerWidth - panelW - margin));
+    panel.style.left = leftPos + 'px';
+  }
+}
+document.addEventListener('mousedown', function(e){
+  const p = document.getElementById('tbThemePanel');
+  if(p && p.classList.contains('open') && !e.target.closest('#tbThemePanel') && !e.target.closest('#themeBtn')) toggleThemePanel(false);
+});
+document.addEventListener('keydown', function(e){
+  const p = document.getElementById('tbThemePanel');
+  if(e.key==='Escape' && p && p.classList.contains('open')) toggleThemePanel(false);
+});
 try{
   if(window.matchMedia){
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e){
       let explicit = null; try{ explicit = localStorage.getItem('qayam_theme'); }catch(err){}
-      if(explicit==='light' || explicit==='dark') return;   // المستخدم اختار يدوياً: لا نغيّر تلقائياً فوقه
+      if(explicit && THEME_LIST.some(x=>x.key===explicit)) return;   // المستخدم اختار ثيماً يدوياً: لا نغيّر تلقائياً فوقه
       document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
       renderTopbar();
     });
@@ -3655,10 +3693,16 @@ function renderTopbar(){
       ${bellBtn}
       <button type="button" class="tb-icon tb-more-btn" id="tbMoreBtn" data-on-click="toggleMoreMenu" title="أدوات أخرى" aria-label="أدوات أخرى"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <div class="tb-more-panel" id="tbMorePanel">
-        <button type="button" class="tb-icon" id="themeBtn" data-on-click="toggleTheme" title="${currentTheme()==='dark' ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}" aria-label="تبديل الوضع الليلي/النهاري">${currentTheme()==='dark'
-          ? '<svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'
-          : '<svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>'
-        }<span class="tb-more-label">${currentTheme()==='dark' ? 'الوضع النهاري' : 'الوضع الليلي'}</span></button>
+        <button type="button" class="tb-icon" id="themeBtn" data-on-click="toggleThemePanel" title="اختيار الثيم" aria-label="اختيار الثيم"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.3" r="1.1" fill="currentColor" stroke="none"/><circle cx="6.3" cy="12.5" r="1.1" fill="currentColor" stroke="none"/><path d="M12 22C6.5 22 2 17.5 2 12S6.5 2 12 2c1.4 0 2.5 1.1 2.5 2.5 0 .7-.3 1.3-.7 1.8-.4.5-.7 1-.7 1.7 0 1.4 1.1 2.5 2.5 2.5H18c2.2 0 4 1.8 4 4 0 4.1-4.5 7.5-10 7.5Z"/></svg><span class="tb-more-label">${escH((THEME_LIST.find(x=>x.key===themeKey())||{}).name||'نهاري')}</span></button>
+        <div class="tb-theme-panel" id="tbThemePanel">
+          ${THEME_LIST.map(t=>`
+            <button type="button" class="tb-theme-row${t.key===themeKey()?' active':''}" data-on-click="setTheme" data-on-click-args="${qa([t.key])}">
+              ${t.dot ? `<span class="tb-theme-dot" style="background:${t.dot}"></span>` : `<svg class="tb-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t.icon==='moon' ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>' : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>'}</svg>`}
+              <span>${escH(t.name)}</span>
+              ${t.key===themeKey() ? '<span class="tb-theme-check">✓</span>' : ''}
+            </button>
+          `).join('')}
+        </div>
         <button type="button" class="tb-icon" id="printBtn" data-on-click="topPrint" title="${state.view==='detail'||state.view==='printPreview' ? 'طباعة الطلب / حفظ PDF' : state.view==='orgTree' ? 'طباعة الشجرة كاملة' : 'طباعة هذه الصفحة'}" aria-label="طباعة"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg><span class="tb-more-label">طباعة</span></button>
         <button type="button" class="tb-icon" id="searchBtn" data-on-click="toggleSearch" title="بحث عن صفحة أو طلب (F أو Ctrl+F)" aria-label="بحث"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="tb-more-label">بحث</span></button>
         <button type="button" class="tb-icon" data-on-click="refreshNow" data-on-click-args="${qa([true])}" title="تحديث بيانات الطلبات" aria-label="تحديث"><svg class="tb-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span class="tb-more-label">تحديث</span></button>
@@ -8091,6 +8135,7 @@ function floatsPlace(){
   document.querySelectorAll('#app .qs-wrap.open').forEach(qsPlace);
   const pb = document.getElementById('tbTipBox'), pt = document.getElementById('tbTip'); if(pb && !pb.hidden && pt) tipPlace(pb, pt);
   const mp = document.getElementById('tbMorePanel'); if(mp && mp.classList.contains('open')) toggleMoreMenu(true);
+  const tp = document.getElementById('tbThemePanel'); if(tp && tp.classList.contains('open')) toggleThemePanel(true);
 }
 window.addEventListener('scroll', ()=>requestAnimationFrame(floatsPlace), true);
 window.addEventListener('resize', ()=>requestAnimationFrame(floatsPlace));

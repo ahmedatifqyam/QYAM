@@ -41,8 +41,37 @@
     --doc-red:#E06456;
     --green-line:#2A5B3B; --amber-line:#5A4420; --info:#6FA8DC; --info-bg:#1E3A52; --info-line:#2A4A66; --violet:#9B95F0; --violet-bg:#2A2650; --violet-line:#3D386E; --paper-2:#151C24; --line-2:#333F4C; --on-strong:#FFFFFF;
   }
-  /* المستندات المطبوعة (طلب الصرف، الفاتورة، العقود...) تبقى فاتحة دائماً حتى في الوضع الليلي */
-  [data-theme="dark"] .doc-page{
+  /* ===== ثيمات إضافية (ذهبي، تركواز، أزرق ملكي، أخضر زمردي، عنابي، رمادي أنيق) =====
+     كل ثيم يغيّر --ink (لون الشريط العلوي والجانبي والسفلي معاً) ودرجة خلفية خفيفة؛
+     الألوان الدلالية (نجاح/تحذير/خطأ...) تبقى كما في :root لأنها غير معرّفة هنا فتُورَث منه. */
+  [data-theme="gold"]{
+    --ink:#6B4A1E; --paper:#FBF8F1; --card:#FFFFFF;
+    --line:#EAE0CB; --muted:#8A7556; --text:#3B2E1A; --ink-text:#3B2E1A;
+  }
+  [data-theme="teal"]{
+    --ink:#00656B; --paper:#F2FAFA; --card:#FFFFFF;
+    --line:#D7ECEC; --muted:#4F7A7A; --text:#1C3A3A; --ink-text:#1C3A3A;
+  }
+  [data-theme="royal"]{
+    --ink:#1E3A5F; --paper:#F4F7FB; --card:#FFFFFF;
+    --line:#DCE6F2; --muted:#5A6B82; --text:#1B2733; --ink-text:#1B2733;
+  }
+  [data-theme="emerald"]{
+    --ink:#1F5C3F; --paper:#F3FAF6; --card:#FFFFFF;
+    --line:#D9EFE1; --muted:#5A8870; --text:#1A3A2A; --ink-text:#1A3A2A;
+  }
+  [data-theme="maroon"]{
+    --ink:#6B1F2A; --paper:#FBF4F4; --card:#FFFFFF;
+    --line:#EFD7DA; --muted:#8A5A60; --text:#3A1A1F; --ink-text:#3A1A1F;
+  }
+  [data-theme="slate"]{
+    --ink:#3A4652; --paper:#F6F7F8; --card:#FFFFFF;
+    --line:#E1E5E9; --muted:#6B7684; --text:#2A3138; --ink-text:#2A3138;
+  }
+  /* المستندات المطبوعة (طلب الصرف، الفاتورة، العقود...) تبقى فاتحة دائماً في كل الثيمات */
+  [data-theme="dark"] .doc-page, [data-theme="gold"] .doc-page, [data-theme="teal"] .doc-page,
+  [data-theme="royal"] .doc-page, [data-theme="emerald"] .doc-page, [data-theme="maroon"] .doc-page,
+  [data-theme="slate"] .doc-page{
     --card:#FFFFFF; --paper:#F7F6F2; --line:#E3E0D6; --muted:#56554F; --text:#2C2B27; --ink-text:#1B2733;
     --blue-bg:#E8F0F6; --amber-bg:#FBF0DC; --green-bg:#E5F3EA; --red-bg:#FBEAE7; --teal-bg:#E4F1EE;
     --info-bg:#EEF5FC; --violet-bg:#EEF2FF; --paper-2:#FAF9F6; --line-2:#CFCBBE;
@@ -741,6 +770,17 @@
   .tb-more-btn{display:none;}
   .tb-more-panel{display:flex;align-items:center;gap:2px;}
   .tb-more-label{display:none;}
+  /* قائمة اختيار الثيم: نافذة عائمة صغيرة فوق زر الثيم، على الهاتف وسطح المكتب معاً */
+  .tb-theme-panel{display:none;position:fixed;flex-direction:column;align-items:stretch;gap:1px;
+    background:color-mix(in srgb, var(--card) 82%, #fff 18%);border:1px solid var(--line);border-radius:10px;
+    box-shadow:0 10px 28px rgba(0,0,0,.35);padding:5px;z-index:10001;width:max-content;}
+  .tb-theme-panel.open{display:flex;}
+  .tb-theme-row{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:none;background:none;
+    border-radius:8px;color:var(--text);font-family:inherit;font-size:var(--fs-label);cursor:pointer;white-space:nowrap;}
+  .tb-theme-row:hover{background:var(--paper-2);}
+  .tb-theme-row.active{font-weight:700;}
+  .tb-theme-dot{width:14px;height:14px;min-width:14px;border-radius:50%;border:1px solid rgba(0,0,0,.15);}
+  .tb-theme-check{margin-inline-start:auto;color:var(--green);font-weight:800;}
   .search-float{position:fixed;top:calc(var(--topbar-h,64px) + 8px);left:20px;width:min(580px,calc(100vw - 40px));background:var(--ink);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px;box-shadow:0 12px 32px rgba(0,0,0,.38);z-index:70;display:none;}
   .search-float.open{display:block;}
   .search-float .search-box{position:relative;}
