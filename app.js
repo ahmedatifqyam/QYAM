@@ -1,9 +1,9 @@
 const SUPABASE_URL = 'https://xisaigwntqeowathxpsr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xjXn7s_Jn8U3uVttzEgUFw_pGK5XJwH';
 // رقم الإصدار (رئيسي.ميزة.إصلاح): يزيد الأوسط مع كل ميزة جديدة والأخير مع كل إصلاح، والأول مع تغيير كبير. يُحدَّث مع كل نشر.
-const APP_VERSION = '1.62.3', APP_VERSION_DATE = '2026-12-01';
+const APP_VERSION = '1.62.4', APP_VERSION_DATE = '2026-12-01';
 // ساعات العمل: تُحسب من سجل التحديثات عند كل نشر (tools/workhours.py)، ويُضاف إليها تقدير مدير النظام لما قبل السجل وخارجه
-const APP_WORK = {hours:360, base:350, extra:10.5, at:'2026-12-01', since:'2026-09-05'};
+const APP_WORK = {hours:360, base:350, extra:10.5, at:'2026-12-01T22:11:13+03:00', since:'2026-09-05'};
 // مالك النظام: حساب مدير النظام صاحب الهاتف 98937472 — لا يُحذف، وساعات العمل تظهر له وحده (الحماية في القاعدة: qy_owner_guard)
 const OWNER_PHONE = '98937472';
 function isOwnerUser(u){ return !!u && u.role==='admin' && String(u.phone||'').replace(/\D/g,'').endsWith(OWNER_PHONE); }
@@ -3662,7 +3662,7 @@ function renderTopbar(){
       </select>`
     : '';
   const impersonateSwitcher = (state.user.role==='admin' && !state.impersonatingFromAdmin)
-    ? `<select class="tb-impersonate" data-on-change="#38" style="border-radius:6px;padding:8px 10px;font-size:var(--fs-label);border:1px solid #2E4356;background:#2E4356;color:#fff;max-width:180px;">
+    ? `<select class="tb-impersonate" data-on-change="#38" style="border-radius:6px;padding:8px 10px;font-size:var(--fs-label);border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;max-width:180px;">
         <option value="">👁 عرض كمستخدم...</option>
         ${impersonateOptionsHtml()}
       </select>`

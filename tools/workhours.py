@@ -11,8 +11,10 @@
 على المجموع الخام نضيف BUFFER_PCT (افتراضياً 25%) تقديراً لوقت التجربة
 والمحادثة الذي لا يظهر في commits إطلاقاً (قراءة، نقاش، فحص بالمتصفح...).
 
-يُحسب هذا فقط لِـ commits بعد تاريخ APP_WORK.at الحالي في app.js (أي
-الفترة التي لم تُحتسب بعد)، ثم يُحدَّث extra و at و hours تلقائياً.
+يُحسب هذا فقط لِـ commits بعد لحظة APP_WORK.at الحالية في app.js (أي
+الفترة التي لم تُحتسب بعد)، والناتج يُضاف تراكمياً فوق extra الحالي
+(لا يستبدله) — فتشغيل السكربت أكثر من مرة في نفس اليوم آمن ولا يُعيد
+احتساب ما سبق احتسابه. at تُحفظ بدقة اللحظة (لا باليوم فقط) لنفس السبب.
 base و since لا يتغيّران (تقدير يدوي لما قبل بداية سجل git هذا).
 
 الاستخدام:
@@ -29,11 +31,20 @@ GAP_HOURS = 2.0
 PAD_HOURS = 0.5
 MIN_SESSION_HOURS = 0.75
 BUFFER_PCT = 0.25
+TZ = datetime.timezone(datetime.timedelta(hours=3))  # توقيت الكويت
 
 APP_JS = Path(__file__).resolve().parent.parent / 'app.js'
 WORK_RE = re.compile(
-    r"const APP_WORK = \{hours:([\d.]+), base:([\d.]+), extra:([\d.]+), at:'([\d-]+)', since:'([\d-]+)'\};"
+    r"const APP_WORK = \{hours:([\d.]+), base:([\d.]+), extra:([\d.]+), "
+    r"at:'([\d:T+\-]+)', since:'([\d-]+)'\};"
 )
+
+
+def parse_at(at_str):
+    # يقبل صيغة يوم فقط (توافقاً مع القيم القديمة) أو لحظة كاملة
+    if 'T' in at_str:
+        return datetime.datetime.fromisoformat(at_str)
+    return datetime.datetime.fromisoformat(at_str + 'T00:00:00').replace(tzinfo=TZ)
 
 
 def read_app_work():
@@ -48,12 +59,11 @@ def read_app_work():
     }
 
 
-def commit_times_since(since_iso):
+def commit_times_since(since_dt):
     out = subprocess.check_output(
         ['git', 'log', '--pretty=format:%ad', '--date=iso-strict'],
         cwd=APP_JS.parent,
     ).decode()
-    since_dt = datetime.datetime.fromisoformat(since_iso + 'T00:00:00+03:00')
     times = [datetime.datetime.fromisoformat(l) for l in out.splitlines() if l.strip()]
     times = [t for t in times if t > since_dt]
     return sorted(times)
@@ -79,29 +89,36 @@ def cluster_hours(times):
     return total, detail
 
 
+def fmt_num(v):
+    return str(int(v)) if v == int(v) else str(v)
+
+
 def main():
     dry = '--dry-run' in sys.argv
     text, m, w = read_app_work()
-    times = commit_times_since(w['at'])
+    since_dt = parse_at(w['at'])
+    times = commit_times_since(since_dt)
     raw_hours, detail = cluster_hours(times)
-    new_extra = round(raw_hours * (1 + BUFFER_PCT), 1)
-    today = datetime.date.today().isoformat()
+    added_extra = round(raw_hours * (1 + BUFFER_PCT), 1)
 
-    print(f"commits بعد {w['at']}: {len(times)}")
+    print(f"commits بعد {since_dt.isoformat()}: {len(times)}")
     for first, last, n, h in detail:
         print(f"  جلسة {first} → {last}  ({n} commit)  ≈ {h:.2f}h")
-    print(f"خام: {raw_hours:.2f}h  ·  مع هامش {int(BUFFER_PCT*100)}%: {new_extra:.1f}h")
+    print(f"خام: {raw_hours:.2f}h  ·  مع هامش {int(BUFFER_PCT*100)}%: +{added_extra:.1f}h")
 
     if not times:
         print("لا commits جديدة بعد آخر تحديث — لا شيء لتحديثه.")
         return
 
+    new_extra = round(w['extra'] + added_extra, 1)
+    now = datetime.datetime.now(TZ).replace(microsecond=0).isoformat()
     new_hours = round(w['base'] + new_extra)
     new_line = (
-        f"const APP_WORK = {{hours:{new_hours}, base:{int(w['base']) if w['base'] == int(w['base']) else w['base']}, "
-        f"extra:{new_extra}, at:'{today}', since:'{w['since']}'}};"
+        f"const APP_WORK = {{hours:{new_hours}, base:{fmt_num(w['base'])}, "
+        f"extra:{new_extra}, at:'{now}', since:'{w['since']}'}};"
     )
-    print(f"\nالسطر الجديد:\n{new_line}")
+    print(f"\nextra: {w['extra']} → {new_extra}  (تراكمي، لا استبدال)")
+    print(f"السطر الجديد:\n{new_line}")
 
     if dry:
         print("\n(dry-run: لم يُعدَّل app.js)")
