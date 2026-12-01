@@ -558,7 +558,7 @@
     h1[data-top]{display:none;}
     .adm-head:has(h1[data-top]){display:none;}
   }
-  @media (max-width:640px){ .tb-page{display:none;} }
+  @media (max-width:640px){ .tb-page{display:none;} .tb-tip{display:none;} }   /* زر ⓘ شرح الصفحة كان يبقى ظاهراً وحيداً بعد إخفاء عنوان الصفحة المجاور له، فيصطدم بصرياً بمنطقة الجرس */
   @media print{ h1[data-top]{display:block !important;} .tb-page{display:none;} }
   .dash-filt{display:flex;justify-content:flex-start;align-items:flex-end;gap:6px;margin:6px 0 6px;flex-wrap:wrap;}
   .dash-filt-right,.dash-filt-left{display:flex;align-items:flex-end;gap:6px;flex-wrap:nowrap;min-width:0;}
