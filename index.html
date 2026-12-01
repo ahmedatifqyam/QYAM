@@ -1454,7 +1454,7 @@
     /* الشريط العلوي كان يتجاوز حافة الشاشة بـ 252 بكسل: اللقب والشعاران
        وقائمتان وثلاثة أزرار لا تسع 390 بكسل. فنُضمر ما يحتمل الإضمار
        ونُخفي ما لا يُستعمل من الهاتف. */
-    .topbar{gap:6px;padding:0 8px;height:58px;min-height:58px;max-height:58px;}
+    .topbar{gap:6px;padding:0 8px;height:58px;min-height:58px;max-height:58px;overflow:hidden;}   /* صمام أمان: لا يفيض أي نص خارج الشريط فيتداخل مع الصفحة */
     .topbar .brand{flex:1 1 0;min-width:0;gap:6px;overflow:hidden;}   /* أساس صفر: يتقلّص ولا يطالب بعرض محتواه */
     .brand-group{gap:6px;min-width:0;}
     .brand-slot{width:32px;height:32px;flex:0 0 32px;}
@@ -1463,12 +1463,15 @@
     .brand-sep{display:none;}
     .brand-co-group{display:flex;min-width:0;flex:0 1 auto;}   /* اسم الشركة يبقى ظاهراً ويُقتطع عند الضيق */
     .brand-co-group .brand-slot{display:none;}
-    .brand-co-group .brand-sub{font-size:var(--fs-hint);max-width:34vw;}
-    .brand-co-group .brand-sub{overflow:hidden;} .brand-sub .bs-co,.brand-sub .bs-center{overflow:hidden;text-overflow:ellipsis;} .brand-sub .bs-center{font-size:var(--fs-xs);margin-top:1px;}
+    .brand-co-group .brand-sub{font-size:var(--fs-hint);max-width:34vw;flex-direction:row;align-items:center;gap:4px;white-space:nowrap;}   /* سطر واحد لا سطرين: يمنع أي فيض رأسي على الهاتف */
+    .brand-co-group .brand-sub{overflow:hidden;} .brand-sub .bs-co,.brand-sub .bs-center{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;} .brand-sub .bs-co{flex-shrink:2;} .brand-sub .bs-center{font-size:var(--fs-xs);margin-top:0;flex-shrink:3;}
+    .brand-sub .bs-center::before{content:'·';margin-left:4px;opacity:.7;}
     .topbar:has(.tb-company) .brand-co-group{display:none;}   /* من عنده قائمة شركات يراها فيها */
-    .tb-tools{flex:0 0 auto;gap:0px;min-width:0;}
+    .topbar-right{flex:0 1 auto;}             /* لا يتمدد فيُبعد الأدوات عن اسم الشركة بفراغ فارغ */
+    .tb-tools{flex:0 0 auto;gap:1px;min-width:0;margin-right:0;}
     .tb-impersonate{display:none;}            /* أداة مراجعة، مكانها الحاسوب */
     .bell-btn{width:28px;min-width:28px;padding:0;}   /* الجرس في الشريط العلوي كالحاسوب */
+    .bell-badge{top:-1px;left:-1px;}          /* معكوسة الإزاحة قليلاً مع تقارب الأزرار كي لا تتداخل مع الزر المجاور */
     .tb-company{max-width:112px;font-size:var(--fs-hint) !important;padding:6px 6px !important;}
     .tb-icon{width:28px;min-width:28px;padding:0;font-size:var(--fs-h3);}
     .tb-icon .tb-svg,.bell-btn .tb-svg{width:17px !important;height:17px !important;}
@@ -1510,7 +1513,8 @@
   @media (min-width:700px){ #app .bar-moved{display:none !important;} }
   body.m-focus #app .bar-moved{display:none !important;}
   /* شريط «تتصفح الآن كـ» على الهاتف: أسفل الصفحة فوق شريط التبويب، فلا يغطي اسم النظام */
-  @media (max-width:699px){ .imp-float{top:auto;bottom:74px;left:12px;right:12px;justify-content:flex-end;} .imp-pill{font-size:var(--fs-hint);gap:6px;max-width:100%;} .imp-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;} }
+  /* flex-end بالاتجاه العربي = أقصى اليسار، نفس زاوية فقاعة الدردشة العائمة؛ flex-start تضع الشريط أقصى اليمين فلا يتداخلان */
+  @media (max-width:699px){ .imp-float{top:auto;bottom:74px;left:12px;right:12px;justify-content:flex-start;} .imp-pill{font-size:var(--fs-hint);gap:6px;max-width:100%;} .imp-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;} }
   @media (max-width:640px){ #app .row > *:has(> #brandSysName), #app .row > *:has(> #brandTag1){flex:1 1 100%;max-width:100%;} #brandTag2{--fw:100%;} }
 
   /* صفحة المستندات: التفاصيل أو الحقول على اليمين، والمعاينة بجوارها، وشريط الانتقال تحتهما */
