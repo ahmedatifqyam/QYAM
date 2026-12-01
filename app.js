@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://xisaigwntqeowathxpsr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xjXn7s_Jn8U3uVttzEgUFw_pGK5XJwH';
 // رقم الإصدار (رئيسي.ميزة.إصلاح): يزيد الأوسط مع كل ميزة جديدة والأخير مع كل إصلاح، والأول مع تغيير كبير. يُحدَّث مع كل نشر.
-const APP_VERSION = '1.61.0', APP_VERSION_DATE = '2026-12-01';
+const APP_VERSION = '1.61.1', APP_VERSION_DATE = '2026-12-01';
 // ساعات العمل: تُحسب من سجل التحديثات عند كل نشر (tools/workhours.py)، ويُضاف إليها تقدير مدير النظام لما قبل السجل وخارجه
 const APP_WORK = {hours:354, base:350, extra:3.7, at:'2026-11-14', since:'2026-09-05'};
 // مالك النظام: حساب مدير النظام صاحب الهاتف 98937472 — لا يُحذف، وساعات العمل تظهر له وحده (الحماية في القاعدة: qy_owner_guard)
@@ -3543,9 +3543,13 @@ function toggleMoreMenu(force){
   const btn = document.getElementById('tbMoreBtn'); if(btn) btn.classList.toggle('on', open);
   if(open && btn){   // تثبيت القائمة فعلياً تحت زر ⋯ أينما وقع (الثابت موضعه بالنسبة للشاشة لا للشريط، لأن الشريط overflow:hidden)
     const r = btn.getBoundingClientRect();
-    panel.style.left = 'auto';
-    panel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+    panel.style.right = 'auto';
     panel.style.top = (r.bottom + 6) + 'px';
+    const margin = 10; // لا تلتصق القائمة بحافة الشاشة من أي جهة
+    const panelW = panel.offsetWidth || 170;
+    let leftPos = r.right - panelW; // محاذاة حافة القائمة اليمنى مع حافة الزر
+    leftPos = Math.max(margin, Math.min(leftPos, window.innerWidth - panelW - margin));
+    panel.style.left = leftPos + 'px';
   }
 }
 document.addEventListener('mousedown', function(e){
