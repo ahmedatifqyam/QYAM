@@ -758,9 +758,9 @@
   .btn.is-done{background:var(--green) !important;border-color:var(--green) !important;color:#fff !important;}
   .spin{width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;display:inline-block;animation:spin .7s linear infinite;vertical-align:middle;}
   @keyframes spin{to{transform:rotate(360deg);}}
-  .net-bar{position:fixed;top:0;left:0;right:0;height:7px;z-index:2000;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .15s;background:rgba(255,255,255,.28);box-shadow:0 2px 8px rgba(0,0,0,.35);}
+  .net-bar{position:fixed;top:0;left:0;right:0;height:4px;z-index:2000;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .15s;background:rgba(255,255,255,.28);box-shadow:0 2px 8px rgba(0,0,0,.35);}
   .net-bar.on{opacity:1;}
-  .net-bar::after{content:'';position:absolute;top:0;bottom:0;width:45%;background:linear-gradient(90deg,#FFB400,#FFE082,#FFB400);box-shadow:0 0 10px 2px rgba(255,180,0,.9);animation:netmove .9s ease-in-out infinite;}
+  .net-bar::after{content:'';position:absolute;top:0;bottom:0;width:45%;background:linear-gradient(90deg,#FFB400,#FFE082,#FFB400);box-shadow:0 0 6px 1px rgba(255,180,0,.9);animation:netmove .9s ease-in-out infinite;}
   @keyframes netmove{0%{right:-45%;}100%{right:100%;}}
   .nav-logout{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex:0 0 auto;min-width:46px;padding:4px 8px;cursor:pointer;
     background:rgba(255,138,128,.14);color:#ff9a90;border:1px solid rgba(255,138,128,.45);border-radius:9px;font-family:inherit;font-size:var(--fs-xs);font-weight:700;line-height:1.1;}
