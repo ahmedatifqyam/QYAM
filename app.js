@@ -1,7 +1,7 @@
 const SUPABASE_URL = 'https://xisaigwntqeowathxpsr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xjXn7s_Jn8U3uVttzEgUFw_pGK5XJwH';
 // رقم الإصدار (رئيسي.ميزة.إصلاح): يزيد الأوسط مع كل ميزة جديدة والأخير مع كل إصلاح، والأول مع تغيير كبير. يُحدَّث مع كل نشر.
-const APP_VERSION = '1.95.2', APP_VERSION_DATE = '2026-12-16';
+const APP_VERSION = '1.96.0', APP_VERSION_DATE = '2026-12-16';
 // ساعات العمل: تُحسب من سجل التحديثات عند كل نشر (tools/workhours.py)، ويُضاف إليها تقدير مدير النظام لما قبل السجل وخارجه
 const APP_WORK = {hours:441, base:440, extra:1.4, at:'2026-12-02T01:00:17+03:00', since:'2026-09-05'};
 // مالك النظام: حساب مدير النظام صاحب الهاتف 98937472 — لا يُحذف، وساعات العمل تظهر له وحده (الحماية في القاعدة: qy_owner_guard)
@@ -3945,6 +3945,77 @@ function loginIdToEmail(id){
 // الخادم يترجم ما يكتبه المستخدم إلى بريد المصادقة، فيقبل رقمه الحالي
 // وأي رقم قديم ما زال صالحاً. يُرجع بريداً دائماً فلا يكشف من هو مسجَّل.
 // وإن لم تكن الدالة منشورة بعد، نعود للاشتقاق المحلي كما كان.
+
+// ═════════════ مفتاح الدولة للهاتف (كنظام العقارات) ═════════════
+// الافتراضي: آخر مفتاح استُعمل على هذا الجهاز، وإلا من المنطقة الزمنية للجهاز (الكويت +965).
+// أرقام الكويت تُرسل 8 أرقام كما كانت تماماً، فلا يتأثر أي حساب قائم.
+const QY_CCS = [['965','الكويت','🇰🇼',8,8],['966','السعودية','🇸🇦',9,9],['971','الإمارات','🇦🇪',9,9],['974','قطر','🇶🇦',8,8],['973','البحرين','🇧🇭',8,8],['968','عُمان','🇴🇲',8,8],['20','مصر','🇪🇬',10,10],['962','الأردن','🇯🇴',9,9],['961','لبنان','🇱🇧',7,8],['963','سوريا','🇸🇾',9,9],['964','العراق','🇮🇶',10,10],['967','اليمن','🇾🇪',9,9],['970','فلسطين','🇵🇸',9,9],['249','السودان','🇸🇩',9,9],['218','ليبيا','🇱🇾',9,10],['216','تونس','🇹🇳',8,8],['213','الجزائر','🇩🇿',9,9],['212','المغرب','🇲🇦',9,9],['91','الهند','🇮🇳',10,10],['92','باكستان','🇵🇰',10,10],['880','بنغلاديش','🇧🇩',10,10],['63','الفلبين','🇵🇭',10,10],['94','سريلانكا','🇱🇰',9,9],['977','نيبال','🇳🇵',10,10],['98','إيران','🇮🇷',10,10],['90','تركيا','🇹🇷',10,10],['44','بريطانيا','🇬🇧',10,10],['1','أمريكا وكندا','🇺🇸',10,10]];
+const QY_TZ_CC = {'Asia/Kuwait':'965','Asia/Riyadh':'966','Asia/Dubai':'971','Asia/Qatar':'974','Asia/Bahrain':'973','Asia/Muscat':'968','Africa/Cairo':'20','Asia/Amman':'962','Asia/Beirut':'961','Asia/Damascus':'963','Asia/Baghdad':'964','Asia/Aden':'967','Asia/Gaza':'970','Asia/Hebron':'970','Africa/Khartoum':'249','Africa/Tripoli':'218','Africa/Tunis':'216','Africa/Algiers':'213','Africa/Casablanca':'212','Asia/Kolkata':'91','Asia/Calcutta':'91','Asia/Karachi':'92','Asia/Dhaka':'880','Asia/Manila':'63','Asia/Colombo':'94','Asia/Kathmandu':'977','Asia/Tehran':'98','Europe/Istanbul':'90','Europe/London':'44'};
+function qyDefCC(){
+  try{ const s = localStorage.getItem('qy_cc'); if(s && QY_CCS.some(c=>c[0]===s)) return s; }catch(e){}
+  let tz=''; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone||''; }catch(e){}
+  return QY_TZ_CC[tz] || '965';
+}
+function qyDigits(s){ return String(s==null?'':s).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/\D/g,''); }
+// يقرأ الرقم: المحلي يأخذ المفتاح المختار، وما يبدأ بـ + أو 00 يُؤخذ مفتاحه منه. النتيجة {cc, loc} أو null
+function qyParsePhone(cc, raw){
+  const r = String(raw==null?'':raw).trim(); let d = qyDigits(r);
+  const fit = (c,loc)=> loc.length>=c[3] && loc.length<=c[4];
+  if(/^\+/.test(r) || d.startsWith('00')){ d = d.replace(/^00/,''); for(const c of QY_CCS.slice().sort((a,b)=>b[0].length-a[0].length)) if(d.startsWith(c[0])){ const loc = d.slice(c[0].length).replace(/^0+/,''); if(fit(c,loc)) return {cc:c[0], loc}; } return null; }
+  const c = QY_CCS.find(x=>x[0]===cc) || QY_CCS[0];
+  if(d.startsWith(c[0]) && fit(c, d.slice(c[0].length))) return {cc:c[0], loc:d.slice(c[0].length)};
+  d = d.replace(/^0+/,'');
+  return fit(c,d) ? {cc:c[0], loc:d} : null;
+}
+function qyCCLen(cc){ const c = QY_CCS.find(x=>x[0]===cc)||QY_CCS[0]; return c[3]===c[4] ? c[3]+' أرقام' : c[3]+' إلى '+c[4]+' أرقام'; }
+function qyCCLab(cc){ const c = QY_CCS.find(x=>x[0]===cc)||QY_CCS[0]; return c[2]+' +'+c[0]; }
+function qyCCSel(id, sel){
+  return `<span class="ph-ccw"><span class="ph-ccv" aria-hidden="true">${qyCCLab(sel)}</span><select id="${id}" class="ph-cc" aria-label="مفتاح الدولة" data-on-change="qyCCChanged" data-on-change-args="${qa([QA.t])}">${QY_CCS.map(c=>`<option value="${c[0]}"${c[0]===sel?' selected':''}>${c[2]} +${c[0]} · ${c[1]}</option>`).join('')}</select></span>`;
+}
+function qyCCChanged(el){ const l = el.previousElementSibling; if(l) l.textContent = qyCCLab(el.value); const inp = el.closest('.ph-row') && el.closest('.ph-row').querySelector('input'); if(inp){ inp.placeholder = 'X'.repeat((QY_CCS.find(c=>c[0]===el.value)||QY_CCS[0])[3]); inp.focus(); } }
+// الصيغ التي تُجرَّب للدخول بالترتيب: الكويت كما كانت 8 أرقام؛ وغيرها ما كتبه المستخدم ثم بالمفتاح
+function qyLoginIds(cc, raw){
+  const t = String(raw||'').trim(), x = qyParsePhone(cc, t);
+  if(!x) return [];
+  if(x.cc==='965') return [x.loc];
+  return [...new Set([t, x.cc+x.loc, '+'+x.cc+x.loc, '00'+x.cc+x.loc, '0'+x.loc, x.loc])].slice(0,3);
+}
+// حقل هاتف بمفتاح الدولة في نماذج المستخدمين. الحفظ: الكويت 8 أرقام كما كانت، وغيرها «+المفتاح الرقم»
+function qySplitPhone(v){
+  const r = String(v||'').trim(), d = qyDigits(r);
+  if(!r) return {cc:qyDefCC(), loc:''};
+  if(!/^\+|^00/.test(r) && d.length===8) return {cc:'965', loc:d};
+  if(/^\+|^00/.test(r) || d.length>10){ const x = qyParsePhone('', /^\+|^00/.test(r) ? r : '+'+d); if(x) return x; }
+  return {cc:qyDefCC(), loc:r};
+}
+function qyPhoneInput(id, attrs, val){ const x = qySplitPhone(val); return `<span class="ph-row" dir="ltr">${qyCCSel(id+'CC', x.cc)}<input id="${id}" type="tel" inputmode="tel" dir="ltr" ${attrs||''} value="${escH(x.loc)}" data-orig="${escH(val||'')}"></span>`; }
+// يُرجع الرقم بصيغة الحفظ، أو '' إن كان فارغاً، أو null إن كان غير صحيح. الرقم القديم بلا تغيير يبقى كما هو حرفياً
+function qyPhoneRead(id){
+  const el = document.getElementById(id); if(!el) return '';
+  const raw = el.value.trim(), cc = (document.getElementById(id+'CC')||{}).value || '965';
+  if(!raw) return '';
+  const orig = el.getAttribute('data-orig')||'', o = qySplitPhone(orig);
+  if(orig && o.cc===cc && o.loc===raw) return orig;
+  const x = qyParsePhone(cc, raw); if(!x) return null;
+  try{ localStorage.setItem('qy_cc', x.cc); }catch(e){}
+  return x.cc==='965' ? x.loc : '+'+x.cc+x.loc;
+}
+function setLoginTab(t){ state.loginTab = t==='email' ? 'email' : 'phone'; render(); setTimeout(()=>{ const el = document.getElementById('loginPhone'); if(el) el.focus(); }, 30); }
+// كلمة المرور الجديدة: 8 خانات على الأقل
+const QY_PW_MIN = 8;
+function qyPwProblem(p){ p = String(p||''); if(p.length < QY_PW_MIN) return 'كلمة المرور يجب ألا تقل عن ' + QY_PW_MIN + ' خانات'; if(p.length > 72) return 'كلمة المرور طويلة جداً'; return ''; }
+// الدخول بحساب Google: يظهر الزر بعد تفعيل Google وManual linking في Supabase، ثم يربط كل مستخدم حسابه من «حسابي»
+const QY_GOOGLE_LOGIN = false;
+async function googleLogin(){
+  try{ localStorage.setItem('qy_google_rem', document.getElementById('rememberMeCheck')?.checked ? '1' : '0'); }catch(e){}
+  const { error } = await db.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: location.origin + location.pathname, queryParams:{ prompt:'select_account' } } });
+  if(error) showToast('تعذّر فتح الدخول بحساب Google','error');
+}
+async function linkGoogle(){
+  const { error } = await db.auth.linkIdentity({ provider:'google', options:{ redirectTo: location.origin + location.pathname } });
+  if(error) showToast(/manual linking/i.test(error.message||'') ? 'ربط Google غير مفعّل بعد في إعدادات القاعدة — راجع الدعم الفني' : 'تعذّر ربط حساب Google','error');
+}
+
 async function resolveLoginEmail(idInput){
   const local = loginIdToEmail(idInput);
   try{
@@ -3978,16 +4049,30 @@ async function removeLoginAlias(phone){
 async function attemptLogin(){
   const idInput = document.getElementById('loginPhone').value.trim();
   const pass    = document.getElementById('loginPassword').value;
-  if(!idInput || !pass){ showToast('أدخل رقم الهاتف أو البريد، وكلمة المرور','error'); return; }
+  const byMail  = state.loginTab==='email';
+  if(!idInput){ showToast(byMail ? 'أدخل البريد الإلكتروني' : 'أدخل رقم الهاتف','error'); document.getElementById('loginPhone').focus(); return; }
+  if(!pass){ showToast('أدخل كلمة المرور','error'); document.getElementById('loginPassword').focus(); return; }
+  let ids = [idInput];
+  if(byMail){ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(idInput)){ showToast('اكتب البريد الإلكتروني صحيحاً','error'); return; } }
+  else {
+    const cc = (document.getElementById('loginCC')||{}).value || '965';
+    ids = qyLoginIds(cc, idInput);
+    if(!ids.length){ showToast('اكتب رقم الهاتف صحيحاً (' + qyCCLen(cc) + ' بعد مفتاح الدولة)','error'); return; }
+    try{ localStorage.setItem('qy_cc', (qyParsePhone(cc, idInput)||{}).cc || cc); }catch(e){}
+  }
 
   const btn = document.querySelector('#loginPassword')?.closest('.card')?.querySelector('.btn-primary');
   if(btn){ btn.disabled = true; btn.textContent = 'جارٍ الدخول…'; }
 
   try{
-    const loginEmail = await resolveLoginEmail(idInput);
-    const { data, error } = await db.auth.signInWithPassword({
-      email: loginEmail, password: pass
-    });
+    // الرقم المحلي للكويت صيغة واحدة؛ ولأرقام الدول الأخرى تُجرَّب صيغ قليلة لأن الأرقام القديمة محفوظة كما كُتبت
+    let loginEmail = '', data = null, error = null;
+    for(const one of ids){
+      loginEmail = await resolveLoginEmail(one);
+      ({ data, error } = await db.auth.signInWithPassword({ email: loginEmail, password: pass }));
+      if(!error && data?.user) break;
+      if(error && (error.code==='user_banned' || /banned|rate|many/i.test(error.message||''))) break;
+    }
     if(error || !data?.user){
       let suspendedAcc = !!(error && (error.code==='user_banned' || /banned/i.test(error.message||'')));
       if(!suspendedAcc && error){ try{ const sr = await db.rpc('qy_login_suspended', {p_email: loginEmail}); suspendedAcc = sr && sr.data===true; }catch(e){} }
@@ -7011,7 +7096,7 @@ async function saveAccount(){
   // تغيير كلمة المرور يمرّ عبر Supabase Auth لا عبر الجدول
   if(newPass && state.impersonatingFromAdmin){ showToast('لا تُغيَّر كلمة المرور أثناء التصفح كمستخدم آخر — حُفظت بقية البيانات','error'); }
   else if(newPass){
-    if(newPass.length < 6){ showToast('كلمة المرور يجب ألا تقل عن 6 خانات','error'); return; }
+    { const pp = qyPwProblem(newPass); if(pp){ showToast(pp,'error'); return; } }
     const { error: pwErr } = await db.auth.updateUser({ password: newPass });
     if(pwErr){ showToast('تعذّر تغيير كلمة المرور: ' + (pwErr.message||''),'error'); return; }
   }
@@ -9846,6 +9931,7 @@ function renderAccount(app){
       ${reviewMode()==='optional'
         ? `<label style="display:flex;gap:6px;align-items:center;margin-top:12px;font-weight:600;"><input type="checkbox" style="width:auto;" ${reviewSkipped()?'':'checked'} data-on-change="#69"> إظهار نافذة «مراجعة قبل الإرسال» عند إرسال طلب</label>`
         : `<label style="display:flex;gap:6px;align-items:center;margin-top:12px;font-weight:600;color:var(--muted);"><input type="checkbox" style="width:auto;" disabled ${reviewMode()==='required'?'checked':''}> نافذة المراجعة قبل الإرسال: ${reviewMode()==='required'?'إلزامية':'معطّلة'} في هذه الشركة</label>`}
+      ${QY_GOOGLE_LOGIN ? `<div class="actions-row" style="margin-top:12px;"><button type="button" class="btn btn-md g-btn" style="width:auto;" data-on-click="linkGoogle">ربط حساب Google للدخول به</button></div><p class="file-hint" style="margin:4px 0 0;">بعد الربط تدخل بزر «الدخول بحساب Google» في صفحة الدخول بدل كلمة المرور.</p>` : ''}
       <div class="row" style="margin-top:16px;">
         <div style="--fw:280px;"><label>جلستك الحالية</label><div id="accSessInfo" class="file-hint">…</div></div>
         <div style="--fw:280px;"><label>الأجهزة</label>
@@ -9869,7 +9955,7 @@ function passStrengthHint(el){
   const v = el.value, box = document.getElementById('passStrength'); if(!box) return;
   if(!v){ box.textContent=''; return; }
   let sc = 0; if(v.length>=8) sc++; if(v.length>=12) sc++; if(/[a-z]/.test(v)&&/[A-Z]/.test(v)) sc++; if(/\d/.test(v)) sc++; if(/[^A-Za-z0-9]/.test(v)) sc++;
-  const lab = v.length<6 ? ['ضعيفة جداً — أقل من 6 خانات','#b91c1c'] : sc<=1 ? ['ضعيفة — يُنصح بـ8 خانات فأكثر مع أرقام وحروف','#b45309'] : sc<=3 ? ['مقبولة','#8a6d00'] : ['قوية','#15803d'];
+  const lab = v.length<8 ? ['قصيرة — أقل من 8 خانات','#b91c1c'] : sc<=1 ? ['ضعيفة — يُنصح بـ8 خانات فأكثر مع أرقام وحروف','#b45309'] : sc<=3 ? ['مقبولة','#8a6d00'] : ['قوية','#15803d'];
   box.textContent = 'قوة كلمة المرور: ' + lab[0]; box.style.color = lab[1];
 }
 async function logoutAllDevices(){
@@ -11305,7 +11391,7 @@ function renderAdmin(app){
       <h2>إضافة مستخدم جديد (بالشركة الحالية)</h2>
       <div class="row">
         <div><label>الاسم</label><input id="newUserName" type="text"></div>
-        <div style="--fw:280px;"><label>رقم الهاتف</label><input id="newUserPhone" type="text" name="qz-new-user-phone" autocomplete="off" style="--fw:280px;"></div>
+        <div style="--fw:280px;"><label>رقم الهاتف</label>${qyPhoneInput('newUserPhone','name="qz-new-user-phone" autocomplete="off"','')}</div>
         <div><label>كلمة المرور</label><input id="newUserPass" type="password" name="qz-new-user-pass" autocomplete="new-password"></div>
       </div>
       <div class="row">
@@ -13330,7 +13416,8 @@ async function executeDeleteCustomRole(id){
 
 async function addUser(){
   const name = document.getElementById('newUserName').value.trim();
-  const phone = document.getElementById('newUserPhone').value.trim();
+  const phone = qyPhoneRead('newUserPhone');
+  if(phone===null){ showToast('رقم الهاتف غير صحيح (' + qyCCLen((document.getElementById('newUserPhoneCC')||{}).value||'965') + ' بعد مفتاح الدولة)','error'); return; }
   const pass = document.getElementById('newUserPass').value.trim();
   const role = document.getElementById('newUserRole').value;
   const centerSelect = document.getElementById('newUserCenter');
@@ -13349,7 +13436,7 @@ async function addUser(){
   if(!name || !phone || !pass){ showToast('الرجاء تعبئة جميع الحقول','error'); return; }
   if(!isGeneral && !chosenCo){ showToast('اختر الشركة','error'); return; }
   if(state.users.some(u=>u.phone===phone)){ showToast('رقم الهاتف مستخدم من قبل','error'); return; }
-  if(pass.length < 6){ showToast('كلمة المرور يجب ألا تقل عن 6 خانات','error'); return; }
+  { const pp = qyPwProblem(pass); if(pp){ showToast(pp,'error'); return; } }
   const user = {id:'u_'+Date.now(), phone, name, role, centerId: finalCId, managerId: managerId||null, companyId: chosenCo, isGeneral, levelId, signatureData:'', stampData:'', stampData2:''};
   // الإنشاء يتم في الخادم: حساب مصادقة + صف المستخدم معاً، ولمدير النظام فقط
   const { error: rpcErr } = await db.rpc('admin_create_user', {
@@ -14678,18 +14765,19 @@ function renderAdminsPanel(){
       <p class="sub">هذه صلاحية كاملة، لذلك يُطلب منك إدخال كلمة مرور حسابك قبل الإنشاء.</p>
       <div class="row">
         <div style="--fw:280px;"><label>الاسم</label><input id="newAdminName" type="text" autocomplete="off" style="--fw:280px;"></div>
-        <div style="--fw:280px;"><label>رقم الهاتف</label><input id="newAdminPhone" type="text" dir="ltr" autocomplete="off" style="--fw:280px;"></div>
-        <div style="--fw:280px;"><label>كلمة المرور (6 خانات فأكثر)</label><input id="newAdminPass" type="password" autocomplete="new-password" style="--fw:280px;"></div>
+        <div style="--fw:280px;"><label>رقم الهاتف</label>${qyPhoneInput('newAdminPhone','autocomplete="off"','')}</div>
+        <div style="--fw:280px;"><label>كلمة المرور (8 خانات فأكثر)</label><input id="newAdminPass" type="password" autocomplete="new-password" style="--fw:280px;"></div>
       </div>
       <div class="actions-row" data-bar-actions><button class="btn btn-primary btn-md" data-on-click="createAdminUser" title="ينشئ حساب مدير نظام جديداً بعد تأكيد كلمة مرورك">إنشاء مدير نظام</button></div>
     </div>`;
 }
 async function createAdminUser(){
   const name = document.getElementById('newAdminName').value.trim();
-  const phone = document.getElementById('newAdminPhone').value.trim();
+  const phone = qyPhoneRead('newAdminPhone');
+  if(phone===null){ showToast('رقم الهاتف غير صحيح (' + qyCCLen((document.getElementById('newAdminPhoneCC')||{}).value||'965') + ' بعد مفتاح الدولة)','error'); return; }
   const pass = document.getElementById('newAdminPass').value.trim();
   if(!name || !phone || !pass){ showToast('الرجاء تعبئة جميع الحقول','error'); return; }
-  if(pass.length < 6){ showToast('كلمة المرور يجب ألا تقل عن 6 خانات','error'); return; }
+  { const pp = qyPwProblem(pass); if(pp){ showToast(pp,'error'); return; } }
   if(state.users.some(u=>u.phone===phone)){ showToast('رقم الهاتف مستخدم من قبل','error'); return; }
   if(!(await reauthModal('تأكيد إنشاء مدير نظام','سيُنشأ حساب بصلاحية كاملة باسم «'+escH(name)+'».','إنشاء'))) return;
   const orgUnitRow = state.centers.find(c=>c.scope==='org');
@@ -15211,7 +15299,7 @@ function renderUserEditForm(){
             ${state.customRoles.map(r=>`<option value="${r.id}" ${r.id===u.role?'selected':''}>${escH(r.name)} (وظيفي)</option>`).join('')}
           </select>
         </div>
-        <div><label>رقم الهاتف (وهو رقم الدخول)</label><input id="editUserPhone" type="text" name="qz-edit-user-phone" autocomplete="off" value="${escH(u.phone)}">
+        <div><label>رقم الهاتف (وهو رقم الدخول)</label>${qyPhoneInput('editUserPhone','name="qz-edit-user-phone" autocomplete="off"',u.phone)}
           ${(()=>{ const al=(state.loginAliases||[]).filter(a=>a.userId===u.id);
             return al.length ? `<div class="file-hint" style="margin-top:4px;">أرقام قديمة ما زالت تصلح للدخول:${al.map(a=>
               ` <span style="white-space:nowrap;"><bdi>${escH(a.phone)}</bdi> <button type="button" class="btn btn-ghost btn-xs" data-on-click="removeLoginAlias" data-on-click-args="${qa([qs(a.phone)])}">إلغاء</button></span>`).join(' ·')}</div>` : ''; })()}
@@ -15342,7 +15430,8 @@ async function saveUserEdit(){
   const u = state.users.find(x=>x.id===state.editingUserId);
   if(!u) return;
   const name = document.getElementById('editUserName').value.trim();
-  const phone = document.getElementById('editUserPhone').value.trim();
+  const phone = qyPhoneRead('editUserPhone');
+  if(phone===null){ showToast('رقم الهاتف غير صحيح (' + qyCCLen((document.getElementById('editUserPhoneCC')||{}).value||'965') + ' بعد مفتاح الدولة)','error'); return; }
   const pass = document.getElementById('editUserPass').value.trim();
   const role = document.getElementById('editUserRole').value;
   const centerId = document.getElementById('editUserCenter').value;
@@ -15404,7 +15493,7 @@ async function saveUserEdit(){
   }
   // كلمة المرور اختيارية عند التعديل: تُترك فارغة لتبقى كما هي
   if(pass){
-    if(pass.length < 6){ showToast('كلمة المرور يجب ألا تقل عن 6 خانات','error'); return; }
+    { const pp = qyPwProblem(pass); if(pp){ showToast(pp,'error'); return; } }
     const { error: pwErr } = await db.rpc('admin_set_password', { p_user_id: u.id, p_password: pass });
     if(pwErr){ showToast('تعذّر تغيير كلمة المرور: ' + (pwErr.message||''), 'error'); return; }
     await closeResetRequestsFor(u.id);   // طلب هذا المستخدم — إن وُجد — عولج بهذا
@@ -15543,8 +15632,10 @@ function renderLogin(app){
       <div class="login-form">
         <div class="card login-card">
           <h1>تسجيل الدخول</h1>
-          <label for="loginPhone">رقم الهاتف أو البريد الإلكتروني</label>
-          <input id="loginPhone" type="text" name="username" autocomplete="username" placeholder="مثال: 99xxxxxx أو name@mail.com" data-on-keydown="#108">
+          <div class="lg-tabs" role="tablist"><button type="button" role="tab" aria-selected="${state.loginTab!=='email'}" class="${state.loginTab==='email'?'':'on'}" data-on-click="setLoginTab" data-on-click-args="${qa(['phone'])}">الهاتف</button><button type="button" role="tab" aria-selected="${state.loginTab==='email'}" class="${state.loginTab==='email'?'on':''}" data-on-click="setLoginTab" data-on-click-args="${qa(['email'])}">البريد الإلكتروني</button></div>
+          ${state.loginTab==='email'
+            ? `<label for="loginPhone">البريد الإلكتروني</label><input id="loginPhone" type="email" name="username" autocomplete="username" dir="ltr" placeholder="name@mail.com" data-on-keydown="#108">`
+            : `<label for="loginPhone">رقم الهاتف</label><span class="ph-row" dir="ltr">${qyCCSel('loginCC', qyDefCC())}<input id="loginPhone" type="tel" inputmode="tel" name="username" autocomplete="username" dir="ltr" placeholder="${'X'.repeat((QY_CCS.find(c=>c[0]===qyDefCC())||QY_CCS[0])[3])}" data-on-keydown="#108"></span>`}
           <label for="loginPassword">كلمة المرور</label>
           <div class="pw-wrap"><input id="loginPassword" type="password" name="password" autocomplete="current-password" placeholder="••••••••" data-on-keydown="#109"><button type="button" class="pw-eye" data-on-click="pwToggle" data-on-click-args="${qa(['loginPassword'])}" title="إظهار كلمة المرور" aria-label="إظهار كلمة المرور">${PW_EYE_SVG}</button></div>
           <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:600;">
@@ -15554,6 +15645,7 @@ function renderLogin(app){
           <div class="actions-row">
             <button class="btn btn-primary btn-md" style="width:100%;" data-on-click="attemptLogin">دخول</button>
           </div>
+          ${QY_GOOGLE_LOGIN ? `<div class="lg-or"><span>أو</span></div><button type="button" class="btn btn-md g-btn" data-on-click="googleLogin"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>الدخول بحساب Google</button>` : ''}
           <div style="margin-top:10px;text-align:center;">
             <a href="#" data-on-click="#110" style="font-size:var(--fs-label);color:var(--blue);text-decoration:underline;cursor:pointer;">نسيت كلمة المرور؟</a>
           </div>

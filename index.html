@@ -4005,6 +4005,19 @@ input.dtx{position:relative;} input.dtx::-webkit-calendar-picker-indicator{posit
   #app .ob-box .ob-acts{display:flex;gap:8px;margin-top:10px;}
   #app .ob-box .ob-acts .btn{width:150px;}
   @media (max-width:699px){ #app .ob-box .ob-acts .btn{flex:1 1 0;width:auto;} }
+  /* 1.96.0 صفحة الدخول: تبويبا الهاتف والبريد، ومفتاح الدولة، وزر Google */
+  .lg-tabs{display:grid;grid-template-columns:1fr 1fr;margin:6px 0 12px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper-2)}
+  .lg-tabs button{height:40px;border:0;background:transparent;color:var(--text);font:inherit;font-size:var(--fs-body);font-weight:600;cursor:pointer;width:auto;margin:0;border-radius:0}
+  .lg-tabs button.on{background:var(--ink);color:#fff}
+  .ph-row{display:flex;gap:6px;align-items:stretch;width:100%;min-width:0}
+  .ph-row input{flex:1 1 0;min-width:0;width:auto !important}
+  .login-card .ph-row input:not([type=checkbox]){width:auto !important}
+  .ph-ccw{position:relative;flex:0 0 auto;width:104px;display:flex;align-items:center;justify-content:space-between;gap:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 8px;direction:ltr;font-size:var(--fs-body);font-weight:600;color:var(--text)}
+  .ph-ccw::after{content:'';width:7px;height:7px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg) translateY(-2px)}
+  .ph-ccw .ph-cc{position:absolute;inset:0;width:100% !important;height:100%;opacity:0;cursor:pointer;margin:0}
+  .lg-or{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:var(--fs-label);font-weight:600}
+  .lg-or::before,.lg-or::after{content:'';flex:1;height:1px;background:var(--line)}
+  .g-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff !important;color:#1f1f1f !important;border:1px solid #c9ccd1 !important}
 </style>
 </head>
 <body>
@@ -4025,6 +4038,6 @@ input.dtx{position:relative;} input.dtx::-webkit-calendar-picker-indicator{posit
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.0.3/qrcode.min.js"></script>
-<script src="app.js?v=baa1429484"></script>
+<script src="app.js?v=5236cf9273"></script>
 </body>
 </html>
